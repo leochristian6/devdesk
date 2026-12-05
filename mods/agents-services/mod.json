@@ -1,0 +1,9 @@
+{
+  "place": "none",
+  "title": "Agents and Services",
+  "palette": [
+    { "title": "Open Codex History", "command": "agents-services.history", "words": "agents history sessions resume" },
+    { "title": "Open Services", "command": "agents-services.services", "words": "running services development servers" }
+  ],
+  "cloned_from": { "name": "agents", "version": "0.1.18" }
+}

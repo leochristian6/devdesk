@@ -1,0 +1,190 @@
+{
+  "id": "root",
+  "toast": "native-agent-toast",
+  "cloned_from": {
+    "name": "2code",
+    "version": "0.1.18"
+  },
+  "type": "row",
+  "children": [
+    {
+      "id": "sidebar",
+      "type": "column",
+      "children": [
+        {
+          "id": "brand",
+          "type": "block",
+          "content": {
+            "mod": "2code",
+            "props": {
+              "part": "header"
+            }
+          },
+          "size": {
+            "px": 52
+          },
+          "window_drag": true
+        },
+        {
+          "id": "projects",
+          "type": "block",
+          "size": {
+            "weight": 1
+          },
+          "min": 90,
+          "content": {
+            "mod": "herdr-devdesk",
+            "props": {
+              "part": "sidebar"
+            }
+          }
+        }
+      ],
+      "size": {
+        "px": 250
+      },
+      "min": 44,
+      "max": 420,
+      "background": "chrome"
+    },
+    {
+      "id": "work",
+      "type": "column",
+      "children": [
+        {
+          "id": "topbar",
+          "type": "block",
+          "content": {
+            "mod": "herdr-devdesk",
+            "props": {
+              "part": "topbar"
+            }
+          },
+          "size": {
+            "px": 52
+          },
+          "window_drag": true
+        },
+        {
+          "id": "work-body",
+          "type": "row",
+          "children": [
+            {
+              "id": "panel",
+              "type": "stack",
+              "children": [
+                {
+                  "id": "files",
+                  "type": "block",
+                  "content": {
+                    "mod": "herdr-devdesk",
+                    "props": {
+                      "part": "files"
+                    }
+                  }
+                },
+                {
+                  "id": "changes",
+                  "type": "block",
+                  "content": {
+                    "mod": "herdr-devdesk",
+                    "props": {
+                      "part": "changes"
+                    }
+                  }
+                }
+              ],
+              "active": "files",
+              "size": {
+                "px": 260
+              },
+              "min": 180,
+              "max": 560
+            },
+            {
+              "id": "terminal-area",
+              "type": "column",
+              "children": [
+                {
+                  "id": "tabs",
+                  "type": "block",
+                  "content": {
+                    "mod": "herdr-devdesk",
+                    "props": {
+                      "part": "tabs"
+                    }
+                  },
+                  "size": {
+                    "px": 34
+                  }
+                },
+                {
+                  "id": "main",
+                  "type": "block",
+                  "content": {
+                    "tab": "active",
+                    "pane": {
+                      "background": "background",
+                      "border": {
+                        "width": 1,
+                        "color": "border"
+                      },
+                      "focus": {
+                        "width": 1,
+                        "color": "border"
+                      },
+                      "radius": 0,
+                      "gap": 0,
+                      "lone": false
+                    }
+                  }
+                }
+              ],
+              "resizable": false
+            }
+          ],
+          "divider": {
+            "width": 1,
+            "color": "border"
+          }
+        }
+      ],
+      "resizable": false
+    },
+    {
+      "id": "agents",
+      "type": "block",
+      "size": {
+        "px": 250
+      },
+      "min": 180,
+      "max": 420,
+      "background": "chrome",
+      "content": {
+        "mod": "agents-services"
+      }
+    }
+  ],
+  "background": "background",
+  "theme": {
+    "light": "2code-light",
+    "dark": "2code-dark"
+  },
+  "font": "JetBrains Mono",
+  "font_size": 13,
+  "terminal_padding": [
+    8,
+    10
+  ],
+  "divider": {
+    "width": 1,
+    "color": "border"
+  },
+  "titlebar": "none",
+  "traffic_lights": [
+    16,
+    19
+  ],
+  "preview": "layouts/herdr-devdesk.png",
+  "name": "Herdr Devdesk"
+}
