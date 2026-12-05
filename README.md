@@ -4,8 +4,6 @@ A project-centered Herdr layout for working across repositories, Git worktrees, 
 
 ![Herdr Devdesk preview](preview.png)
 
-The preview uses the generic 2Code sample workspace. It contains no live project or terminal data; project names and activity in an installed layout come from your own Herdr workspace.
-
 ## What is included
 
 - The Herdr Devdesk layout and its light and dark themes.

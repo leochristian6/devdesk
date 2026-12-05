@@ -39,7 +39,6 @@ A project-centered Herdr workspace that keeps saved projects and their Git workt
 - Codex History requires the Codex CLI/app server. Reading subagent metadata is macOS-oriented because its helper uses lsof and Node's SQLite support. These optional views may be unavailable on other setups.
 - The system notification path is macOS-specific. Other platforms continue to use Herdr's in-app toast.
 - Mods can run programs and read the selected project's files. Review them and the privacy notes in README.md before installing.
-- The preview is the generic 2Code sample image, not a capture of a live personal workspace.
 
 ## Done when
 
