@@ -4,7 +4,7 @@ import { View, div, image, svg } from "gpui-kit";
 import { Button, v_flex, h_flex } from "gpui-base";
 import { agents, terminals, panes, focused, spaces, run, theme, shared, setShared, setAgentOrder, openOverlay, closeOverlay, props, checking, nextCommand, appHome, exec } from "herdr";
 import { CodexHistory } from "./history.js";
-import { CodexSubagent } from "./subagent.js";
+import { SubagentView } from "./subagent.js";
 
 // Drops what an agent puts before its title: a status glyph or spinner and the separator
 // after it ("✦  Working", "⠋ - Thinking"), and Codex's blinking "[ ! ] " / "[ . ] " mark.
@@ -36,10 +36,18 @@ const RANK = { blocked: 4, done: 3, working: 2, idle: 1 };
 // blocked. It's never done: it reports to its parent, and the parent's done is the news.
 // A kept sub-agent (one with a pane) is in agents() too: it keeps its own status, done included.
 const kidStatus = (k, listed) => {
-  if (k.codexThread) return k.status;
+  if (k.subagentThread || k.codexThread) return k.status;
   if (listed.has(k.address)) return listed.get(k.address);
   const s = k.status;
   return s === "error" ? "blocked" : s === "done" ? "idle" : s;
+};
+const SUBAGENT_APPS = new Set(["codex", "claude-code", "claude", "antigravity", "antigravity-cli", "agy", "gemini"]);
+const isSubagentHost = (a) => {
+  const app = (a.app || "").toLowerCase();
+  const key = (a.program?.key || "").toLowerCase();
+  const name = (a.program?.name || "").toLowerCase();
+  return SUBAGENT_APPS.has(app) || SUBAGENT_APPS.has(key) ||
+    name.includes("antigravity") || name.includes("claude") || name.includes("codex");
 };
 const SORTS = [
   { id: "priority", label: "Priority", icon: "clock" },
@@ -74,7 +82,7 @@ export default class Agents extends View {
   init(_props, cx) {
     const subagent = props()?.subagent;
     if (subagent) {
-      this.subagent = new CodexSubagent(subagent, cx);
+      this.subagent = new SubagentView(subagent, cx);
       return;
     }
     if (props()?.sortMenu) return;
@@ -114,7 +122,7 @@ export default class Agents extends View {
 
   refreshCodexRows(cx) {
     if (this.panel !== "agents" || this.loadingCodexRows) return;
-    const addresses = agents().filter((a) => a.app === "codex" && !a.address.includes("/")).map((a) => a.address);
+    const addresses = agents().filter((a) => isSubagentHost(a) && !a.address.includes("/")).map((a) => a.address);
     if (!addresses.length && !this.codexRows.length) return;
     this.loadingCodexRows = true;
     cx.spawn(async (cx) => {
@@ -122,7 +130,7 @@ export default class Agents extends View {
       try {
         if (addresses.length) {
           const helper = appHome() + "/mods/agents-services/subagents-cli.cjs";
-          const result = await exec("node", [helper, ...addresses], { timeout: 5000 });
+          const result = await exec("node", [helper, ...addresses], { timeout: 12000 });
           if (result.code === 0) rows = JSON.parse(result.stdout);
         }
       } catch {
@@ -263,12 +271,21 @@ export default class Agents extends View {
       .text_size(12.5)
       .when(on, (el) => el.bg(t.raised))
       .hover((s) => s.bg(t.hover))
-      .when(k.codexThread, (el) => el.cursor_pointer().tooltip("Open " + name))
+      .when(k.subagentThread || k.codexThread, (el) => el.cursor_pointer().tooltip("Open " + name))
       .on_click(() => {
-        if (k.codexThread) {
+        if (k.subagentThread || k.codexThread) {
           openOverlay({
-            mod: "agents-services", kind: "dialog", width: 0.55, height: 0.7,
-            props: { subagent: { threadId: k.threadId, name, status: st } },
+            mod: "agents-services", kind: "dialog", width: 0.75, height: 0.84,
+            props: {
+              subagent: {
+                kind: k.kind || "codex",
+                threadId: k.threadId,
+                transcriptPath: k.transcriptPath || null,
+                cwd: k.cwd || null,
+                name,
+                status: st,
+              },
+            },
           });
         } else if (this.listed.has(k.address)) {
           run("pane.focus", { terminal: k.address });
@@ -351,7 +368,7 @@ export default class Agents extends View {
     this.listed = new Map(list.map((a) => [a.address, a.status]));
     const coreTerminals = terminals();
     this.migratePins(coreTerminals);
-    const all = [...coreTerminals, ...this.codexRows.map((row) => ({ ...row, state: "live", codexThread: true }))];
+    const all = [...coreTerminals, ...this.codexRows.map((row) => ({ ...row, state: "live", subagentThread: true }))];
     const shown = focused()?.agent;
     const now = Date.now();
     this.track(list, now);
