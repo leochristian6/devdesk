@@ -1,4 +1,4 @@
-// The 2code top bar: the Files and Changes sidebar switch, the
+// The Herdr Devdesk top bar: the Files and Changes sidebar switch, the
 // project (click: open its folder) and branch (click: switch branch) in the
 // middle, then the pull request, "Open in…" and the project's settings.
 import { div } from "gpui-kit";
@@ -86,7 +86,7 @@ export class Topbar {
 
   render(cx) {
     const th = theme();
-    shared("2code.locale");
+    shared("herdr-devdesk.locale");
     const { space, branch, on } = here();
     const sidebar = find(layout(), "sidebar");
     // Another space or folder than the last refresh: refresh now, and show what
@@ -133,7 +133,7 @@ export class Topbar {
       .when(Boolean(pr), (el) => el.child(this.prChip(pr, th)))
       .when(Boolean(repo && !on), (el) => el.child(ghost("open-in", "external-link", t("openIn"),
         () => openOverlay({ mod: "herdr-devdesk", kind: "popup", width: 220, height: 360, props: { part: "openIn", path: repo.top } }))))
-      // As in 2code, the gear is the project's settings (its 2code.json).
+      // As in Herdr Devdesk, the gear is the project's settings (its herdr-devdesk.json).
       .child(ghost("project-settings", "settings", t("projectSettings"), () => {
         if (!repo) return run("app.settings");
         openOverlay({ mod: "herdr-devdesk", kind: "dialog", width: 640, height: 0.8, props: { part: "projectSettings", path: repo.main, machine: on, name } });

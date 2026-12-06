@@ -6,12 +6,12 @@ A project-centered Herdr workspace that keeps saved projects and their Git workt
 
 ## What you see
 
-- A 250 px left sidebar with the Herdr/2Code brand header and the saved project list. Expanding a project shows its main checkout and Git worktree profiles. The header is 52 px tall.
+- A 250 px left sidebar with the Herdr Devdesk brand header and the saved project list. Expanding a project shows its main checkout and Git worktree profiles. The header is 52 px tall.
 - A 52 px top bar above the workspace. It shows the selected repository, current branch, file/changes panel controls, and repository actions.
 - A 260 px stack beside the terminal, with Files and Changes views.
 - A 34 px terminal tab strip over the active Herdr tab and its terminal panes.
 - A 250 px Agents and Services sidebar on the right. Its panels are Agents, Services, and Codex History.
-- JetBrains Mono at 13 px, 8 by 10 px terminal padding, and the bundled 2Code light/dark themes. The layout hides the system title bar and leaves space for macOS window controls.
+- JetBrains Mono at 13 px, 8 by 10 px terminal padding, and the bundled Herdr Devdesk light/dark themes. The layout hides the system title bar and leaves space for macOS window controls.
 
 ## How it behaves
 
@@ -25,11 +25,10 @@ A project-centered Herdr workspace that keeps saved projects and their Git workt
 ## Built from
 
 - layouts/herdr-devdesk.json defines the 250 px project sidebar, 52 px header/top bar, 260 px Files/Changes stack, 34 px tab strip, terminal area, and 250 px Agents and Services pane.
-- mods/herdr-devdesk is the renamed local 2Code project/worktree, Files, Changes, and tab mod. It uses Herdr project, space, pane, Git, editor, theme, and file APIs. Its Files and Changes implementations retain the supplied Herdr Apache-2.0 notice.
-- mods/2code provides the brand header and editor-related overlays.
+- mods/herdr-devdesk provides the Devdesk header, project/worktree sidebar, Files, Changes, tabs, and editor overlays. It uses Herdr project, space, pane, Git, editor, theme, and file APIs. Its Files and Changes implementations retain the supplied Herdr Apache-2.0 notice.
 - mods/agents-services supplies the Agents, Services, Codex History, and subagent views. Its local Node helpers query Codex's app server and read local metadata when those views are used.
 - mods/native-agent-toast replaces the layout's toast presentation and uses terminal-notifier on supported macOS setups.
-- themes/2code-light.json and themes/2code-dark.json provide the included terminal and interface palettes. Other visual assets retain their accompanying Lucide ISC and Material Icon Theme MIT notices.
+- themes/herdr-devdesk-light.json and themes/herdr-devdesk-dark.json provide the included terminal and interface palettes. Other visual assets retain their accompanying Lucide ISC and Material Icon Theme MIT notices.
 - The layout uses Herdr's built-in workspace-chrome icons. Git and gh are used for repository state and pull-request status; Node and Codex are used for the optional history/subagent features.
 
 ## Watch out

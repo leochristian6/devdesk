@@ -92,7 +92,7 @@ export class ProjectSearch {
 
   render() {
     const th = theme(), query = this.input.value();
-    shared("2code.locale");
+    shared("herdr-devdesk.locale");
     const status = this.loading ? t("searching") : this.error ? t("searchFailed", { error: this.error })
       : !query ? t("projectSearchHint") : !this.rows.length ? t("noTextMatches")
       : t(this.limited ? "searchLimited" : "searchResults", { count: this.rows.length });

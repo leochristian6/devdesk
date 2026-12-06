@@ -4,7 +4,7 @@ export const ICON = "mods/herdr-devdesk/icons";
 export const icon = (name, size = 14) => svg(`${ICON}/${name}.svg`).size(size).flex_none();
 export const stop = (_e, cx) => cx.stop_propagation();
 
-// 2code's agent dots: running pulses, waiting is yellow, finished is green.
+// Herdr Devdesk's agent dots: running pulses, waiting is yellow, finished is green.
 export function dot(status, t) {
   if (status === "working") return div().size(7).flex_none().rounded(4).bg(t.working).loop("opacity", { from: 0.35, to: 1, period: 1200 });
   if (status === "blocked") return div().size(7).flex_none().rounded(4).bg(t.blocked);

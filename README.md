@@ -7,8 +7,8 @@ A project-centered Herdr layout for working across repositories, Git worktrees, 
 ## What is included
 
 - The Herdr Devdesk layout and its light and dark themes.
-- The renamed Herdr Devdesk project/worktree, Files, Changes, and tab panels, based on the local 2Code layout.
-- Required 2Code, Agents and Services, and native toast mods.
+- The Herdr Devdesk project/worktree, Files, Changes, and tab panels.
+- Required Herdr Devdesk, Agents and Services, and native toast mods.
 - Original attribution and third-party license notices that accompanied the source mods.
 - A Herdr recipe describing the layout so it can be rebuilt or adapted.
 

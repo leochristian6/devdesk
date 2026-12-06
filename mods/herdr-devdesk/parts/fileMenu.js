@@ -1,4 +1,4 @@
-// Right-click menu on the file tree, with 2code's items, and its dialogs:
+// Right-click menu on the file tree, with Herdr Devdesk's items, and its dialogs:
 // new file / folder, rename and delete.
 import { div } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
@@ -9,7 +9,7 @@ import { openFile, requestEditor, baseName } from "../lib/editor.js";
 import { createFile, createFolder, rename, remove, removePermanently, openDefault, parentOf } from "../lib/fileops.js";
 import { icon, button } from "../lib/ui.js";
 
-const refresh = () => setShared("2code.filesRefresh", Date.now());
+const refresh = () => setShared("herdr-devdesk.filesRefresh", Date.now());
 
 export class FileMenu {
   init(p) {

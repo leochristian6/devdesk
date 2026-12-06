@@ -1,4 +1,4 @@
-// The Changes panel, like 2code's sidebar Git panel: changed files with
+// The Changes panel, like Herdr Devdesk's sidebar Git panel: changed files with
 // checkboxes, a commit box (summary + description) that
 // commits only the checked files, discard per file, push, and a button that
 // opens the large diff dialog. Started from Herdr's shipped `changes` mod
@@ -18,7 +18,7 @@ function location() {
 }
 const key = () => JSON.stringify(location());
 
-// 2code's square badges: added green, modified / renamed blue, deleted and conflicted red.
+// Herdr Devdesk's square badges: added green, modified / renamed blue, deleted and conflicted red.
 export const badgeColor = (status, th) => (status === "A" ? th.ansi2 : status === "M" || status === "R" ? th.ansi4 : th.ansi1);
 
 export function badge(status, th) {
@@ -193,7 +193,7 @@ export class Changes {
   render(cx) {
     if (key() !== this.context) this.refresh(cx);
     const th = theme();
-    shared("2code.locale");
+    shared("herdr-devdesk.locale");
     if (locale() !== this.inputLocale) this.makeInputs();
     const add = this.files.reduce((n, f) => n + f.add, 0), del = this.files.reduce((n, f) => n + f.del, 0);
     const picked = this.included().length;

@@ -1,5 +1,5 @@
 // "Open in…" from the top bar: the editors, terminals and GitHub Desktop this
-// computer has, as 2code's top bar offered them. macOS finds apps in
+// computer has, as Herdr Devdesk's top bar offered them. macOS finds apps in
 // /Applications; elsewhere by their command on PATH.
 import { div } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";

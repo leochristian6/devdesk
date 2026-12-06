@@ -500,7 +500,7 @@ export default class Agents extends View {
     }
     if (idle.length) groups.push({ id: "sec-1", label: SECTION[1], status: null, members: idle });
 
-    const projectBySpace = shared("2code.agentProjects");
+    const projectBySpace = shared("herdr-devdesk.agentProjects");
     const idleProjects = new Map();
     for (const a of idle) {
       const project = projectBySpace?.[a.space] ?? { key: `space-${a.space}`, name: a.space_name || "No project" };

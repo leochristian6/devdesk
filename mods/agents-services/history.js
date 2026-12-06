@@ -104,8 +104,8 @@ export class CodexHistory {
 
   render(t) {
     const allSpaces = spaces();
-    const lookup = shared("2code.agentProjects") ?? {};
-    const { projectFor, active } = projectScope(allSpaces, lookup, shared("2code.historyProjects") ?? []);
+    const lookup = shared("herdr-devdesk.agentProjects") ?? {};
+    const { projectFor, active } = projectScope(allSpaces, lookup, shared("herdr-devdesk.historyProjects") ?? []);
     const locals = allSpaces.filter((s) => s.machine == null && normalized(s.folder))
       .map((s) => ({ ...s, folder: normalized(s.folder) })).sort((a, b) => b.folder.length - a.folder.length);
     const query = this.input.value().trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -155,7 +155,7 @@ export class CodexHistory {
     });
     return v_flex().flex_1().min_h(0)
       .child(h_flex().h(34).mx(8).mb(5).px(8).gap(7).flex_none().items_center().rounded(6).bg(t.raised)
-        .child(svg("mods/2code-grouped/icons/search.svg").size(13).flex_none().text_color(t.dim))
+        .child(svg("mods/herdr-devdesk/icons/search.svg").size(13).flex_none().text_color(t.dim))
         .child(Input.new(this.input).h(32).flex_1().min_w(0).text_size(12).text_color(t.foreground)
           .accessibility_label("Search Codex sessions by title or project")))
       .when(Boolean(active), (el) => el.child(div().id("history-active-project").flex_none().px(16).pt(5).pb(4)

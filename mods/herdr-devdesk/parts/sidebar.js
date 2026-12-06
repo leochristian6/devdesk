@@ -1,4 +1,4 @@
-// The 2code sidebar: projects with their profiles nested.
+// The Herdr Devdesk sidebar: projects with their profiles nested.
 // - Projects are the saved list (lib/projects.js); any space opened on a repo
 //   that isn't in it yet is added, so it stays after its terminals close.
 // - Profiles are the repo's checkouts (`git worktree list`): the main checkout
@@ -26,7 +26,7 @@ function statusMark(status, th, compact = false) {
 }
 
 // The brand: Herdr's mark and name, and on hover a slot-machine flip to
-// 2code's: the shown one rolls out first, the other rolls in a beat later;
+// Devdesk label; the shown one rolls out first, the other rolls in a beat later;
 // leaving rolls them back. Native transitions, no timers. (`spring` on `top`
 // didn't move here; `transition` does.)
 export class SidebarHeader {
@@ -60,7 +60,7 @@ export class SidebarHeader {
       .when(narrow, (el) => el.justify_center())
       .when(!narrow, (el) => el.justify_between().child(div().relative().w(110).h(24).overflow_hidden()
         .child(this.layer("brand-herdr", "frame/welcome/herdr.png", "Herdr", !this.hover, -26, th))
-        .child(this.layer("brand-2code", "mods/herdr-devdesk/icons/2code.png", "2Code", this.hover, 26, th))))
+        .child(this.layer("brand-devdesk", "mods/herdr-devdesk/icons/herdr-devdesk.png", "Herdr Devdesk", this.hover, 26, th))))
       .child(div().id("sidebar-toggle").size(24).flex().items_center().justify_center().rounded(6).text_color(th.dim)
         .hover((s) => s.bg(th.hover).text_color(th.foreground)).on_mouse_down("left", stop)
         .on_click(() => run("layout.toggle", { id: "sidebar" }))
@@ -118,8 +118,8 @@ export class Sidebar {
           const key = projectKey({ path: repo.main, machine: s.machine });
           return [[s.id, { key, name: names.get(key) ?? projectName({ path: repo.main }), checkout: repo.top }]];
         }));
-        const previous = shared("2code.agentProjects");
-        if (JSON.stringify(previous) !== JSON.stringify(bySpace)) setShared("2code.agentProjects", bySpace);
+        const previous = shared("herdr-devdesk.agentProjects");
+        if (JSON.stringify(previous) !== JSON.stringify(bySpace)) setShared("herdr-devdesk.agentProjects", bySpace);
         // History includes registered worktrees even if they have no open space.
         for (const p of projects) {
           this.checkouts[projectKey(p)] = await checkouts(p.path, p.machine);
@@ -129,8 +129,8 @@ export class Sidebar {
           const paths = [p.path, ...(this.checkouts[key] ?? []).map((c) => c.path)];
           return { key, name: names.get(key), paths: [...new Set(paths)] };
         });
-        if (JSON.stringify(shared("2code.historyProjects")) !== JSON.stringify(historyProjects)) {
-          setShared("2code.historyProjects", historyProjects);
+        if (JSON.stringify(shared("herdr-devdesk.historyProjects")) !== JSON.stringify(historyProjects)) {
+          setShared("herdr-devdesk.historyProjects", historyProjects);
         }
         // GitHub avatars are cosmetic; don't wait on the network for project scope.
         for (const p of projects) {
@@ -313,7 +313,7 @@ export class Sidebar {
 
   render() {
     const th = theme();
-    shared("2code.locale"); shared("2code.projects");
+    shared("herdr-devdesk.locale"); shared("herdr-devdesk.projects");
     const activeServices = new Set(), activeAgents = new Set();
     for (const a of agents()) {
       if (a.status !== "working") continue;
@@ -353,12 +353,12 @@ export class Sidebar {
   }
 }
 
-// Herdr's own New worktree dialog makes the checkout; 2code adds the project's
+// Herdr's own New worktree dialog makes the checkout; Herdr Devdesk adds the project's
 // setup script as the new space's first tab.
 export async function openNewProfile(p) {
   const on = p.on ?? p.machine ?? null;
   const config = await readProjectConfig(p.path, on);
-  if (config.error) notify({ title: "2code", body: t("configError", { error: config.error }), level: "warning" });
+  if (config.error) notify({ title: "Herdr Devdesk", body: t("configError", { error: config.error }), level: "warning" });
   const setup = config.setup_script.length ? { tab: t("setupTab"), argv: scriptArgv(config.setup_script) } : {};
   openOverlay({ mod: "worktree", kind: "dialog", width: 460, height: 280, props: { folder: p.path, machine: on, action: "new", ...setup } });
 }

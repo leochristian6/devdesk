@@ -1,11 +1,11 @@
-// The project list: the only thing 2code keeps. Each entry is a folder (a repo's
+// The project list: the only thing Herdr Devdesk keeps. Each entry is a folder (a repo's
 // main checkout) and the machine it's on, plus an optional name the person gave
 // it; everything else is derived. Stored in Herdr's shared state, which is
 // persisted and redraws every mod when it changes.
 import { shared, setShared } from "herdr";
 import { git } from "./git.js";
 
-const KEY = "2code.projects";
+const KEY = "herdr-devdesk.projects";
 
 export const projectKey = (p) => `${p.machine ?? ""}:${p.path}`;
 // A bare repo's folder ("app.git", "bare.git", ".bare") says little: use "app"

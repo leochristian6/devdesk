@@ -1,4 +1,4 @@
-// Switch branch (click the branch in the top bar), like 2code's dialog: a
+// Switch branch (click the branch in the top bar), like Herdr Devdesk's dialog: a
 // searchable list marking the current branch, the trunk and branches another
 // worktree has checked out, with ahead/behind counts.
 import { div } from "gpui-kit";

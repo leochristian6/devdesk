@@ -1,5 +1,5 @@
 // The review queue: comments collected in the diff dialog, per repo, kept in
-// shared state. "Copy for agent" puts them on the clipboard in 2code's format.
+// shared state. "Copy for agent" puts them on the clipboard in Herdr Devdesk's format.
 import { div } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { props, theme, shared, closeOverlay } from "herdr";
@@ -43,7 +43,7 @@ export class Review {
 
   render() {
     const th = theme();
-    shared("2code.review"); shared("2code.locale");
+    shared("herdr-devdesk.review"); shared("herdr-devdesk.locale");
     const list = reviewList(this.root);
     return v_flex().size_full().bg(th.popover).text_color(th.foreground).text_size(13)
       .child(h_flex().px(18).pt(16).pb(10).gap(8).items_center().border_b(1).border_color(th.border)

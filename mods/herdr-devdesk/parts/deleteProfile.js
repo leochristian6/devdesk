@@ -1,4 +1,4 @@
-// Deleting a profile, as 2code did: show what would be lost (uncommitted files,
+// Deleting a profile, as Herdr Devdesk did: show what would be lost (uncommitted files,
 // commits on no remote), run the project's teardown script in the worktree,
 // close its space and remove the checkout. The branch stays.
 // Herdr's own Remove worktree needs an open space (without one it would close

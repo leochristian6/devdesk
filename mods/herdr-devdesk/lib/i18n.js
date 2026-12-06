@@ -1,8 +1,8 @@
-// i18n for the 2code mod. Herdr has no locale API (no Intl, no navigator), so
+// i18n for the Herdr Devdesk mod. Herdr has no locale API (no Intl, no navigator), so
 // the sidebar asks the system once per start: $LC_ALL, $LC_MESSAGES, then $LANG
 // (read with exec, in the person's real environment). A Chinese locale shows
 // 简体中文; anything else, or nothing, shows English. The result is shared as
-// "2code.locale" so every copy redraws when it lands.
+// "herdr-devdesk.locale" so every copy redraws when it lands.
 import { shared, setShared, exec, window } from "herdr";
 
 const MESSAGES = {
@@ -25,7 +25,7 @@ const MESSAGES = {
     changes: "Changes",
     cancel: "Cancel",
     setupTab: "setup",
-    configError: "2code.json is not valid JSON: {error}",
+    configError: "herdr-devdesk.json is not valid JSON: {error}",
     open: "Open",
     rename: "Rename",
     projectSettings: "Project Settings",
@@ -59,14 +59,14 @@ const MESSAGES = {
     teardownScript: "Teardown Script",
     teardownScriptDesc: "Runs when deleting a worktree. One command per line.",
     initScript: "Init Script",
-    initScriptDesc: "Typed into every terminal 2code opens. One command per line.",
+    initScriptDesc: "Typed into every terminal Herdr Devdesk opens. One command per line.",
     projectTemplatesDesc: "Saved in {path}. Only this project shows them.",
     globalTemplatesDesc: "Saved in {path}. Every project shows them.",
     templateNamePlaceholder: "Template name, e.g. Dev Server",
     templateCwdPlaceholder: "Folder, e.g. apps/web",
     templateCommandsDesc: "Commands, one per line, typed after the terminal starts.",
     addTemplate: "Add Template",
-    remoteReadOnly: "This project is on another machine; edit its 2code.json there.",
+    remoteReadOnly: "This project is on another machine; edit its herdr-devdesk.json there.",
     saveFailed: "Could not save: {error}",
     configInvalid: "{path} is not valid JSON ({error}); fix it by hand.",
     filesLoading: "Loading files…",
@@ -192,7 +192,7 @@ const MESSAGES = {
     changes: "变更",
     cancel: "取消",
     setupTab: "安装",
-    configError: "2code.json 不是有效的 JSON：{error}",
+    configError: "herdr-devdesk.json 不是有效的 JSON：{error}",
     open: "打开",
     rename: "重命名",
     projectSettings: "项目设置",
@@ -226,14 +226,14 @@ const MESSAGES = {
     teardownScript: "清理脚本",
     teardownScriptDesc: "删除 Worktree 时运行。每行一条命令。",
     initScript: "初始化脚本",
-    initScriptDesc: "在 2code 打开的每个终端里输入。每行一条命令。",
+    initScriptDesc: "在 Herdr Devdesk 打开的每个终端里输入。每行一条命令。",
     projectTemplatesDesc: "保存在 {path}，仅当前项目可用。",
     globalTemplatesDesc: "保存在 {path}，所有项目可用。",
     templateNamePlaceholder: "模板名称，例如 Dev Server",
     templateCwdPlaceholder: "目录，例如 apps/web",
     templateCommandsDesc: "命令，每行一条，终端启动后输入。",
     addTemplate: "添加模板",
-    remoteReadOnly: "该项目在另一台机器上，请在那台机器上编辑它的 2code.json。",
+    remoteReadOnly: "该项目在另一台机器上，请在那台机器上编辑它的 herdr-devdesk.json。",
     saveFailed: "保存失败：{error}",
     configInvalid: "{path} 不是有效的 JSON（{error}），请手动修复。",
     filesLoading: "正在加载文件…",
@@ -345,7 +345,7 @@ const MESSAGES = {
 const LOCALES = ["en", "zh"];
 
 export function locale() {
-  const pick = shared("2code.locale");
+  const pick = shared("herdr-devdesk.locale");
   return LOCALES.includes(pick) ? pick : "en";
 }
 
@@ -366,6 +366,6 @@ export async function resolveLocale() {
     tag = r.code === 0 ? r.stdout : "";
   } catch {}
   const lang = fromTag(tag);
-  if (shared("2code.locale") !== lang) setShared("2code.locale", lang);
+  if (shared("herdr-devdesk.locale") !== lang) setShared("herdr-devdesk.locale", lang);
   return lang;
 }

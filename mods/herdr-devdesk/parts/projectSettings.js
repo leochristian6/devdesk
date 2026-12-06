@@ -1,11 +1,11 @@
-// Project settings, as 2code had them: the project's 2code.json (setup /
+// Project settings, as Herdr Devdesk had them: the project's herdr-devdesk.json (setup /
 // teardown / init scripts and project terminal templates) and the global
-// templates in ~/2code/2code.json. Fields 2code doesn't know are kept.
+// templates in ~/herdr-devdesk/herdr-devdesk.json. Fields Herdr Devdesk doesn't know are kept.
 import { div } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, TextareaState, Textarea } from "gpui-base";
 import { props, theme, readTextFile, writeTextFile, exec, window, closeOverlay } from "herdr";
 import { t } from "../lib/i18n.js";
-import { globalConfigPath } from "../lib/config.js";
+import { globalConfigPath, legacyGlobalConfigPath } from "../lib/config.js";
 import { button, icon } from "../lib/ui.js";
 
 const lines = (text) => text.split("\n").map((l) => l.trim()).filter(Boolean);
@@ -39,9 +39,23 @@ export class ProjectSettings {
     this.loading = true;
     cx.spawn(async (cx) => {
       try {
-        const projectPath = `${p.path}/2code.json`, globalPath = globalConfigPath();
-        this.files.project = { path: projectPath, ...(this.remote ? { text: null, data: {} } : await load(projectPath)) };
-        this.files.global = { path: globalPath, ...(await load(globalPath)) };
+        const projectPath = p.path + "/herdr-devdesk.json";
+        const legacyProjectPath = p.path + "/2code.json";
+        let projectFile = this.remote ? { text: null, data: {} } : await load(projectPath);
+        let resolvedProjectPath = projectPath;
+        if (!this.remote && projectFile.text === null) {
+          const legacy = await load(legacyProjectPath);
+          if (legacy.text !== null) { projectFile = legacy; resolvedProjectPath = legacyProjectPath; }
+        }
+        const globalPath = globalConfigPath();
+        let globalFile = await load(globalPath);
+        let resolvedGlobalPath = globalPath;
+        if (globalFile.text === null) {
+          const legacy = await load(legacyGlobalConfigPath());
+          if (legacy.text !== null) { globalFile = legacy; resolvedGlobalPath = legacyGlobalConfigPath(); }
+        }
+        this.files.project = { path: resolvedProjectPath, ...projectFile };
+        this.files.global = { path: resolvedGlobalPath, ...globalFile };
         for (const [key] of SCRIPTS) {
           const v = this.files.project.data[key];
           this.scripts[key] = TextareaState.new({ value: Array.isArray(v) ? v.join("\n") : "", rows: 3 });
@@ -76,7 +90,7 @@ export class ProjectSettings {
     const f = this.files[scope];
     const text = JSON.stringify(data, null, 2) + "\n";
     if (text === f.text) return;
-    // Don't create a 2code.json that would say nothing.
+    // Don't create a herdr-devdesk.json that would say nothing.
     if (f.text === null && Object.values(data).every((v) => Array.isArray(v) && !v.length)) return;
     if (f.text === null) await ensureFolder(f.path);
     await writeTextFile(f.path, text, f.text);

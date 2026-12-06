@@ -1,7 +1,7 @@
 import { spaces, panes, run, hc } from "herdr";
 
 // Opens a terminal tab in a space and types `commands` into its shell, one per
-// line, like 2code's startup commands (so shell functions and aliases work and
+// line, like Herdr Devdesk's startup commands (so shell functions and aliases work and
 // the lines land in history). `tab.new {task}` only types into agents, so the
 // new tab's terminal is found and fed with `hc send`.
 export async function openTerminal(cx, { space, name, folder, commands = [] }) {

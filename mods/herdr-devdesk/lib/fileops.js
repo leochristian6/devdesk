@@ -2,7 +2,7 @@
 // the shell as arguments ("$1"), never pasted into the script.
 import { exec, window } from "herdr";
 
-const sh = (script, args, on) => exec("sh", ["-c", script, "2code", ...args], { on });
+const sh = (script, args, on) => exec("sh", ["-c", script, "herdr-devdesk", ...args], { on });
 const ok = (r) => { if (r.code !== 0) throw new Error((r.stderr || r.stdout).trim() || `exit ${r.code}`); };
 
 export async function createFile(path, on) {

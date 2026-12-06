@@ -1,4 +1,4 @@
-// 2code's tab strip: terminals and open files side by side, line style, then
+// Herdr Devdesk's tab strip: terminals and open files side by side, line style, then
 // Herdr's "+ New" launcher with a templates menu beside it.
 import { div, svg, image } from "gpui-kit";
 import { h_flex, ScrollHandle } from "gpui-base";
@@ -43,7 +43,7 @@ export class Tabs {
       run("tab.settle", { id: c.id });
     } else if (file && isDirty(file.path, file.on)) {
       run("tab.select", { id: c.id });
-      openOverlay({ mod: "2code", kind: "dialog", width: 440, height: 200, props: { part: "unsaved", path: file.path, on: file.on ?? null } });
+      openOverlay({ mod: "herdr-devdesk", kind: "dialog", width: 440, height: 200, props: { part: "unsaved", path: file.path, on: file.on ?? null } });
     } else run("tab.close", { id: c.id });
   }
 
@@ -69,7 +69,7 @@ export class Tabs {
 
   templates() {
     const { space, cwd, on } = here();
-    openOverlay({ mod: "2code", kind: "popup", width: 300, height: 360, props: { part: "templates", space: space?.id, cwd, on } });
+    openOverlay({ mod: "herdr-devdesk", kind: "popup", width: 300, height: 360, props: { part: "templates", space: space?.id, cwd, on } });
   }
 
   tab(c, th, allPanes, service) {
@@ -109,7 +109,7 @@ export class Tabs {
 
   render(cx) {
     const th = theme();
-    shared("2code.locale"); shared("2code.editors"); shared("2code.dirty");
+    shared("herdr-devdesk.locale"); shared("herdr-devdesk.editors"); shared("herdr-devdesk.dirty");
     const tabs = here().space?.tabs ?? [];
     const allPanes = panes();
     const items = tabStripItems(tabs, allPanes);

@@ -1,4 +1,4 @@
-// The diff dialog (Changes or Cmd+G), like 2code's:
+// The diff dialog (Changes or Cmd+G), like Herdr Devdesk's:
 // Changes (checkboxes, discard, commit, push) and History (commits → files),
 // a unified or split diff, image before/after, and review comments: select
 // lines, comment, collect them, copy them for an agent.
@@ -14,13 +14,13 @@ import { badge, checkbox } from "./changes.js";
 const ROW = 20;
 
 export function reviewList(root) {
-  const all = shared("2code.review");
+  const all = shared("herdr-devdesk.review");
   return (all && typeof all === "object" && Array.isArray(all[root])) ? all[root] : [];
 }
 export function setReviewList(root, list) {
-  const all = { ...(shared("2code.review") ?? {}) };
+  const all = { ...(shared("herdr-devdesk.review") ?? {}) };
   if (list.length) all[root] = list; else delete all[root];
-  setShared("2code.review", all);
+  setShared("herdr-devdesk.review", all);
 }
 
 export class Diff {
@@ -303,7 +303,7 @@ export class Diff {
 
   // Docked beside the terminal: follow the file picked in the Changes panel.
   follow(cx) {
-    const pick = shared("2code.diffPick");
+    const pick = shared("herdr-devdesk.diffPick");
     if (!this.docked || !this.root || !pick || pick.nonce === this.pickNonce) return;
     this.pickNonce = pick.nonce;
     cx.spawn(async (cx) => {
@@ -315,7 +315,7 @@ export class Diff {
 
   render(cx) {
     const th = theme();
-    shared("2code.locale"); shared("2code.review");
+    shared("herdr-devdesk.locale"); shared("herdr-devdesk.review");
     this.follow(cx);
     const queued = this.root ? reviewList(this.root).length : 0;
     const seg = (id, label, on, click, glyph) => h_flex().id(id).h(26).px(9).gap(5).items_center().rounded(5).cursor_pointer().text_size(12)

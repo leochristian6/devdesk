@@ -1,4 +1,4 @@
-// Find a file (cmd-k / ctrl-shift-k), like 2code's command palette: the
+// Find a file (cmd-k / ctrl-shift-k), like Herdr Devdesk's command palette: the
 // checkout's files (tracked and untracked, not ignored), fuzzy-ranked; Enter
 // opens one in its own tab.
 import { div, image } from "gpui-kit";

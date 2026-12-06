@@ -1,4 +1,4 @@
-// A file in its own tab, like 2code's file viewer: an editor with syntax
+// A file in its own tab, like Herdr Devdesk's file viewer: an editor with syntax
 // highlighting and save (cmd-s / ctrl-s), unsaved dot, reload when the file
 // changes on disk (or a choice when there are unsaved edits), a recovery copy
 // while unsaved (Herdr can close a tab without asking), markdown edit / split /
@@ -221,7 +221,7 @@ export class EditorPart {
 
   // Close buttons on the tab strip ask the shown editor through shared state.
   handleRequest(cx) {
-    const req = shared("2code.editorRequest");
+    const req = shared("herdr-devdesk.editorRequest");
     if (!req || req.key !== this.key || req.nonce === this.request || (req.tab && req.tab !== this.myTab())) return;
     this.request = req.nonce;
     if (req.action === "reveal") {
@@ -284,7 +284,7 @@ export class EditorPart {
 
   render(cx) {
     const th = theme();
-    shared("2code.locale");
+    shared("herdr-devdesk.locale");
     this.handleRequest(cx);
     if (this.location && this.state) {
       const range = rangeAtLine(this.state.value(), this.location);

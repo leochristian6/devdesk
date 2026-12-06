@@ -1,8 +1,8 @@
-// 2code.json: per project at the main checkout's root (worktrees use their
-// project's), and global at ~/2code/2code.json.
+// herdr-devdesk.json: per project at the main checkout's root (worktrees use their
+// project's), and global at ~/herdr-devdesk/herdr-devdesk.json.
 //   setup_script / teardown_script: string[]  (each line runs with `sh -c`, in order,
 //                                               stopping at the first failure)
-//   init_script: string[]                      (typed into every terminal 2code opens)
+//   init_script: string[]                      (typed into every terminal Herdr Devdesk opens)
 //   terminal_templates: { name, cwd?, commands: string[] }[]
 import { readTextFile, home } from "herdr";
 
@@ -30,15 +30,23 @@ async function read(path, on) {
   }
 }
 
-export const globalConfigPath = () => `${home()}/2code/2code.json`;
-export const readGlobalConfig = () => read(globalConfigPath(), null);
-export const readProjectConfig = (top, on) => (top ? read(`${top}/2code.json`, on) : Promise.resolve({ ...normalize(null), missing: true }));
+export const legacyGlobalConfigPath = () => home() + "/2code/2code.json";
+export const globalConfigPath = () => home() + "/herdr-devdesk/herdr-devdesk.json";
+export async function readGlobalConfig() {
+  const current = await read(globalConfigPath(), null);
+  return current.missing ? read(legacyGlobalConfigPath(), null) : current;
+}
+export async function readProjectConfig(top, on) {
+  if (!top) return { ...normalize(null), missing: true };
+  const current = await read(top + "/herdr-devdesk.json", on);
+  return current.missing ? read(top + "/2code.json", on) : current;
+}
 
 // A POSIX-quoted word for sh.
 export const quote = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
 
 // What a setup tab runs: every line, in order, stopping at the first failure,
-// like 2code's own runner (each line its own `sh -c`).
+// like Herdr Devdesk's own runner (each line its own `sh -c`).
 export function scriptArgv(script) {
   return ["sh", "-c", script.map((l) => `sh -c ${quote(l)}`).join(" && ")];
 }

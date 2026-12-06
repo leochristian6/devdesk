@@ -1,7 +1,7 @@
 // The Files panel: a lazy tree of the focused folder with file icons, git
 // colors, gitignored entries dimmed, a right-click menu, and files opening in
 // their own tab. Derived from Herdr's shipped `files` mod (Apache-2.0, see
-// ../NOTICE); changed to 2code's flat look and behavior, translated text.
+// ../NOTICE); changed to Herdr Devdesk's flat look and behavior, translated text.
 import { div, image } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { spaces, panes, focused, exec, watchFolder, theme, settings, window, shared, openOverlay } from "herdr";
@@ -42,7 +42,7 @@ async function directory(path, on) {
   return out;
 }
 
-// 2code's git colors: new files green, modified blue, deleted and conflicted red.
+// Herdr Devdesk's git colors: new files green, modified blue, deleted and conflicted red.
 const markColor = (mark, th) => (mark === "U" || mark === "A" ? th.ansi2 : mark === "D" || mark === "C" ? th.ansi1 : th.ansi4);
 
 export class Files {
@@ -174,10 +174,10 @@ export class Files {
   render(cx) {
     if (key() !== this.context?.key) this.refresh(cx);
     // File operations (menu, dialogs) ask for a refresh through shared state.
-    const asked = shared("2code.filesRefresh");
+    const asked = shared("herdr-devdesk.filesRefresh");
     if (asked && asked !== this.asked) { this.asked = asked; this.refresh(cx); }
     const th = theme();
-    shared("2code.locale");
+    shared("herdr-devdesk.locale");
     return v_flex().id("files").size_full().min_h(0).bg(th.background).text_color(th.foreground).text_size(13)
       .child(v_flex().id("files-tree").flex_1().min_h(0).overflow_y_scrollbar().py(4).children(this.rows("", 0, [], th))
         .when(Boolean(this.error) || !this.entries.get("")?.length, (el) => el.child(div().p(10).text_size(12).text_color(th.dim).child(this.error || (this.loading ? t("filesLoading") : this.root ? t("filesEmpty") : t("noFolder")))))

@@ -1,10 +1,6 @@
 {
   "id": "root",
   "toast": "native-agent-toast",
-  "cloned_from": {
-    "name": "2code",
-    "version": "0.1.18"
-  },
   "type": "row",
   "children": [
     {
@@ -15,7 +11,7 @@
           "id": "brand",
           "type": "block",
           "content": {
-            "mod": "2code",
+            "mod": "herdr-devdesk",
             "props": {
               "part": "header"
             }
@@ -167,8 +163,8 @@
   ],
   "background": "background",
   "theme": {
-    "light": "2code-light",
-    "dark": "2code-dark"
+    "light": "herdr-devdesk-light",
+    "dark": "herdr-devdesk-dark"
   },
   "font": "JetBrains Mono",
   "font_size": 13,
