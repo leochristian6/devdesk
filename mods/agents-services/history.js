@@ -7,6 +7,15 @@ const base = (path) => path.split("/").filter(Boolean).at(-1) || "/";
 const sessionId = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 const contains = (root, cwd) => cwd === root || cwd.startsWith(`${root}/`);
 const normalized = (path) => typeof path === "string" && path.startsWith("/") ? path.replace(/\/+$/, "") : "";
+const PROVIDER = { codex: "Codex", claude: "Claude", antigravity: "Antigravity", opencode: "OpenCode" };
+
+function liveSession(provider, argv, id) {
+  if (!Array.isArray(argv) || !argv.includes(id)) return false;
+  if (provider === "claude") return base(argv[0]) === "claude" && argv.includes("--resume");
+  if (provider === "antigravity") return base(argv[0]) === "agy" && argv.includes("--conversation");
+  if (provider === "opencode") return argv.includes("-s") || argv.includes("--session");
+  return base(argv[0]) === "codex" && argv[1] === "resume" && argv[2] === id;
+}
 
 function localSpace(cwd, locals) {
   return locals.find(({ folder }) => contains(folder, cwd));
@@ -88,17 +97,24 @@ export class CodexHistory {
   }
 
   open(row, locals) {
-    if (!sessionId.test(row.id) || typeof row.cwd !== "string" || !row.cwd.startsWith("/")) return;
-    const shown = new Set(panes().map((p) => p.terminal));
-    const live = terminals().find((t) => t.state === "live" && shown.has(t.address) && !t.address.includes("/") &&
-      Array.isArray(t.argv) && typeof t.argv[0] === "string" && base(t.argv[0]) === "codex" && t.argv[1] === "resume" && t.argv[2] === row.id);
+    const provider = row.provider ?? "codex";
+    const id = row.sessionId ?? row.id;
+    if (typeof row.cwd !== "string" || !row.cwd.startsWith("/") || !sessionId.test(id)) return;
+    const argv = provider === "claude" ? ["claude", "--resume", id]
+      : provider === "antigravity" ? ["agy", "--conversation", id]
+        : provider === "opencode" ? [row.command || "opencode", "run", "-s", id, "-i"]
+          : ["codex", "resume", id];
+    const error = { title: `Could not reopen the ${PROVIDER[provider] ?? "session"} session`, body: "Check that the original working folder still exists.", level: "warning" };
     try {
+      const shown = new Set(panes().map((p) => p.terminal));
+      const live = terminals().find((t) => t.state === "live" && shown.has(t.address) && !t.address.includes("/") &&
+        Array.isArray(t.argv) && liveSession(provider, t.argv, id));
       if (live) return run("pane.focus", { terminal: live.address });
       const space = localSpace(row.cwd, locals);
-      const args = { folder: row.cwd, argv: ["codex", "resume", row.id] };
+      const args = { folder: row.cwd, argv };
       return space ? run("tab.new", { ...args, space: space.id }) : run("space.new", { ...args, machine: "" });
     } catch {
-      notify({ title: "Could not reopen the Codex session", body: "Check that the original working folder still exists.", level: "warning" });
+      notify(error);
     }
   }
 
@@ -109,36 +125,51 @@ export class CodexHistory {
     const locals = allSpaces.filter((s) => s.machine == null && normalized(s.folder))
       .map((s) => ({ ...s, folder: normalized(s.folder) })).sort((a, b) => b.folder.length - a.folder.length);
     const query = this.input.value().trim().toLowerCase().split(/\s+/).filter(Boolean);
+    // Scope the list to the sidebar's saved projects and their worktrees.
+    // With no saved projects yet, fall back to every folder that has sessions.
+    const historyProjects = shared("herdr-devdesk.historyProjects") ?? [];
+    const scoped = historyProjects.length > 0;
+    const savedRoots = historyProjects
+      .flatMap((project) => (project.paths ?? []).map((path) => [normalized(path), project]))
+      .sort(([a], [b]) => b.length - a.length);
+    const savedFor = (cwd) => savedRoots.find(([root]) => root && contains(root, cwd))?.[1] ?? null;
     const rows = (this.rows ?? []).flatMap((row) => {
-      const project = projectFor(row.cwd) ?? { key: `folder:${row.cwd}`, name: base(row.cwd) };
-      if (active && project.key !== active.key) return [];
-      const text = `${row.title} ${project.name} ${row.cwd}`.toLowerCase();
+      const provider = PROVIDER[row.provider] ?? PROVIDER.codex;
+      const saved = row.cwd ? savedFor(row.cwd) : null;
+      if (scoped && !saved) return [];
+      const project = saved ?? (row.cwd
+        ? { key: `folder:${row.cwd}`, name: base(row.cwd) }
+        : { key: `provider:${row.provider ?? "codex"}`, name: provider });
+      const text = `${row.title} ${project.name} ${provider} ${row.cwd ?? ""}`.toLowerCase();
       return query.every((word) => text.includes(word)) ? [{ row, project }] : [];
     });
 
     const rowButton = ({ row, project }) => {
       const date = dateLabel(row.updatedAt);
+      const provider = PROVIDER[row.provider] ?? PROVIDER.codex;
+      const meta = [provider, date].filter(Boolean).join(" · ");
       return Button.new(`history-thread-${row.id}`)
-        .w_full().h(48).flex_none().px(8).rounded(7).flex().items_center()
-        .when(!active, (el) => el.pl(20))
+        .w_full().h(48).flex_none().px(8).pl(20).rounded(7).flex().items_center()
         .cursor_pointer().hover((s) => s.bg(t.hover)).tab_index(0)
-        .accessibility_label(`Resume ${row.title}, ${project.name}${date ? `, ${date}` : ""}`)
-        .tooltip(`${row.title}\n${row.cwd}`)
+        .accessibility_label(`Resume ${row.title}, ${provider}, ${project.name}${date ? `, ${date}` : ""}`)
+        .tooltip(row.cwd ? `${row.title}\n${row.cwd}` : row.title)
         .on_click(() => this.open(row, locals))
         .child(v_flex().flex_1().min_w(0).gap(3)
           .child(div().min_w(0).truncate().text_size(13).text_color(t.foreground).child(row.title))
-          .when(Boolean(date), (el) => el.child(div().text_size(11).text_color(t.muted).child(date))));
+          .child(div().text_size(11).text_color(t.muted).child(meta)));
     };
     const groups = new Map();
-    if (!active) {
-      for (const entry of rows) {
-        const { key, name } = entry.project;
-        if (!groups.has(key)) groups.set(key, { name, entries: [] });
-        groups.get(key).entries.push(entry);
-      }
+    for (const entry of rows) {
+      const { key, name } = entry.project;
+      if (!groups.has(key)) groups.set(key, { name, entries: [] });
+      groups.get(key).entries.push(entry);
     }
-    let more = active && rows.length > this.limit;
-    const visible = active ? rows.slice(0, this.limit).map(rowButton) : [...groups].flatMap(([key, { name, entries }]) => {
+    if (!this.defaulted) {
+      this.defaulted = true;
+      if (active) this.openProjects.add(active.key);
+    }
+    let more = false;
+    const visible = [...groups].flatMap(([key, { name, entries }]) => {
       const open = this.openProjects.has(key);
       const count = entries.length;
       if (open && count > this.limit) more = true;
@@ -157,13 +188,10 @@ export class CodexHistory {
       .child(h_flex().h(34).mx(8).mb(5).px(8).gap(7).flex_none().items_center().rounded(6).bg(t.raised)
         .child(svg("mods/herdr-devdesk/icons/search.svg").size(13).flex_none().text_color(t.dim))
         .child(Input.new(this.input).h(32).flex_1().min_w(0).text_size(12).text_color(t.foreground)
-          .accessibility_label("Search Codex sessions by title or project")))
-      .when(Boolean(active), (el) => el.child(div().id("history-active-project").flex_none().px(16).pt(5).pb(4)
-        .truncate().text_size(11).font_medium().text_color(t.muted).child(active.name)))
-      .when(this.error, (el) => el.child(div().px(16).py(8).text_size(12).text_color(t.muted).child("Could not load Codex history. Use Refresh to try again.")))
+          .accessibility_label("Search sessions by title or project")))
+      .when(this.error, (el) => el.child(div().px(16).py(8).text_size(12).text_color(t.muted).child("Could not load history. Use Refresh to try again.")))
       .when(!rows.length && !this.error, (el) => el.child(div().px(16).py(8).text_size(12).text_color(t.muted)
-        .child(this.loading ? "Loading Codex history…" : query.length ? "No matching sessions. Try a shorter search."
-          : active ? "No saved Codex sessions for this project." : "No saved Codex sessions.")))
+        .child(this.loading ? "Loading history…" : query.length ? "No matching sessions. Try a shorter search." : "No saved sessions.")))
       .child(v_flex().id("history-list").flex_1().min_h(0).px(8).overflow_y_scrollbar()
         .children(visible)
         .when(more || Boolean(this.nextCursor), (el) => el.child(Button.new("history-more").h(34).flex_none().w_full().px(8).rounded(6)

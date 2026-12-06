@@ -1,7 +1,10 @@
 // Bridge from Herdr's exec() to Codex, Claude Code, and Antigravity subagent protocols.
 const { spawn } = require('node:child_process');
-const { existsSync, readFileSync, statSync } = require('node:fs');
+const { existsSync, readdirSync, readFileSync, statSync } = require('node:fs');
+const { homedir } = require('node:os');
+const { basename, join } = require('node:path');
 const { createInterface } = require('node:readline');
+const { DatabaseSync } = require('node:sqlite');
 
 const SESSION_ID = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 const clean = (value) => typeof value === 'string'
@@ -96,7 +99,7 @@ function readCodex(child, ready, options = {}) {
   });
 }
 
-function listHistory(child, cursor = null) {
+function codexHistory(child, cursor = null) {
   return readCodex(child, (request, finish) => {
     const rows = new Map();
     const cursors = new Set(cursor ? [cursor] : []);
@@ -109,7 +112,8 @@ function listHistory(child, cursor = null) {
         if (typeof entry?.id !== 'string' || !SESSION_ID.test(entry.id) || rows.has(entry.id)) continue;
         if (typeof entry.cwd !== 'string' || !entry.cwd.startsWith('/') || entry.cwd.includes('\0')) continue;
         rows.set(entry.id, {
-          id: entry.id, cwd: entry.cwd, title: clean(entry.name) || clean(entry.preview) || 'Untitled session',
+          id: entry.id, sessionId: entry.id, provider: 'codex',
+          cwd: entry.cwd, title: clean(entry.name) || clean(entry.preview) || 'Untitled session',
           updatedAt: Number.isFinite(entry.updatedAt) ? entry.updatedAt : 0,
         });
       }
@@ -122,6 +126,163 @@ function listHistory(child, cursor = null) {
     });
     page();
   });
+}
+
+const PROVIDERS = { codex: 'Codex', claude: 'Claude', antigravity: 'Antigravity', opencode: 'OpenCode' };
+
+const titleOf = (text, fallback) => {
+  const title = String(text ?? '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  return title ? title.slice(0, 80) : fallback;
+};
+
+const decode = (value) => {
+  try { return decodeURIComponent(value); } catch { return value; }
+};
+
+// Claude Code writes one jsonl per session under a folder named after its cwd.
+// The title is the first prompt; cwd rides on the message entries.
+function claudeHistory() {
+  const root = join(homedir(), '.claude', 'projects');
+  let folders = [];
+  try { folders = readdirSync(root, { withFileTypes: true }); } catch { return []; }
+  const rows = [];
+  for (const folder of folders) {
+    if (!folder.isDirectory() || folder.name === 'memory') continue;
+    const dir = join(root, folder.name);
+    let files = [];
+    try { files = readdirSync(dir).filter((name) => name.endsWith('.jsonl')); } catch { continue; }
+    for (const file of files) {
+      const id = basename(file, '.jsonl');
+      if (!SESSION_ID.test(id)) continue;
+      const path = join(dir, file);
+      let raw;
+      try { raw = readFileSync(path, 'utf8'); } catch { continue; }
+      let title = null;
+      let cwd = null;
+      for (const line of raw.split('\n')) {
+        if (!line.trim()) continue;
+        let entry;
+        try { entry = JSON.parse(line); } catch { continue; }
+        if (!cwd && typeof entry.cwd === 'string' && entry.cwd.startsWith('/')) cwd = entry.cwd;
+        if (title || entry.isMeta || entry.type !== 'user') continue;
+        const content = entry.message?.content;
+        const text = typeof content === 'string' ? content
+          : Array.isArray(content) ? content.filter((p) => p?.type === 'text' && typeof p.text === 'string').map((p) => p.text).join(' ') : '';
+        if (!text.trim() || text.trimStart().startsWith('<')) continue;
+        title = titleOf(text, null);
+      }
+      let updatedAt = 0;
+      try { updatedAt = Math.round(statSync(path).mtimeMs / 1000); } catch {}
+      rows.push({ id: `claude:${id}`, sessionId: id, provider: 'claude', cwd, title: title || titleOf(null, `Claude session ${id.slice(0, 8)}`), updatedAt });
+    }
+  }
+  return rows;
+}
+
+// Antigravity keeps transcripts in brain/<id>; the conversation db holds the
+// workspace as a file:// URI. Trailing protobuf bytes can stick to the string,
+// so trim until the path exists.
+function agyWorkspace(id) {
+  const path = join(homedir(), '.gemini', 'antigravity-cli', 'conversations', `${id}.db`);
+  if (!existsSync(path)) return null;
+  let db;
+  try { db = new DatabaseSync(path, { readOnly: true }); } catch { return null; }
+  try {
+    const row = db.prepare('SELECT data FROM trajectory_metadata_blob LIMIT 1').get();
+    if (!row?.data) return null;
+    const text = Buffer.from(row.data).toString('utf8');
+    const match = /file:\/\/([^\s"\\\u0000-\u001f]+)/.exec(text);
+    if (!match) return null;
+    let candidate = decode('/' + match[1].replace(/^\/+/, ''));
+    for (let i = 0; i < 4 && candidate; i++) {
+      if (existsSync(candidate)) return candidate;
+      candidate = candidate.slice(0, -1);
+    }
+  } catch {} finally { db.close(); }
+  return null;
+}
+
+function agyHistory() {
+  const brain = join(process.env.AGY_HOME || join(homedir(), '.gemini', 'antigravity-cli'), 'brain');
+  let folders = [];
+  try { folders = readdirSync(brain, { withFileTypes: true }); } catch { return []; }
+  const rows = [];
+  for (const folder of folders) {
+    if (!folder.isDirectory() || !SESSION_ID.test(folder.name)) continue;
+    const transcript = join(brain, folder.name, '.system_generated', 'logs', 'transcript.jsonl');
+    if (!existsSync(transcript)) continue;
+    let raw;
+    try { raw = readFileSync(transcript, 'utf8'); } catch { continue; }
+    let title = null;
+    for (const line of raw.split('\n')) {
+      if (!line.trim()) continue;
+      let entry;
+      try { entry = JSON.parse(line); } catch { continue; }
+      if (entry.type === 'USER_INPUT' && typeof entry.content === 'string') {
+        const match = /<USER_REQUEST>\s*([\s\S]*?)<\/USER_REQUEST>/.exec(entry.content);
+        title = titleOf(match?.[1] ?? entry.content, null);
+        if (title) break;
+      } else if (!title && entry.type === 'SYSTEM_MESSAGE' && typeof entry.content === 'string') {
+        const match = /content=([^\n]+)/.exec(entry.content);
+        title = titleOf(match?.[1], null);
+      }
+    }
+    let updatedAt = 0;
+    try { updatedAt = Math.round(statSync(transcript).mtimeMs / 1000); } catch {}
+    rows.push({
+      id: `agy:${folder.name}`, sessionId: folder.name, provider: 'antigravity',
+      cwd: agyWorkspace(folder.name), title: title || titleOf(null, `Antigravity session ${folder.name.slice(0, 8)}`),
+      updatedAt,
+    });
+  }
+  return rows;
+}
+
+// opencode-ai installs under whichever node prefix the user ran; PATH here is
+// the app's, so resolve the binary once and let the view reuse it.
+function opencodeCommand() {
+  if (process.env.OPENCODE_BIN) return process.env.OPENCODE_BIN;
+  const home = homedir();
+  const candidates = [
+    join(home, '.local', 'bin', 'opencode'),
+    '/opt/homebrew/bin/opencode',
+    '/usr/local/bin/opencode',
+    join(home, '.bun', 'bin', 'opencode'),
+  ];
+  for (const root of [join(home, '.nvm', 'versions', 'node'), join(home, 'Library', 'Application Support', 'Herd', 'config', 'nvm', 'versions', 'node')]) {
+    try { for (const version of readdirSync(root)) candidates.push(join(root, version, 'bin', 'opencode')); } catch {}
+  }
+  return candidates.find((path) => existsSync(path)) || 'opencode';
+}
+
+function opencodeHistory() {
+  const path = join(homedir(), '.local', 'share', 'opencode', 'opencode.db');
+  if (!existsSync(path)) return [];
+  let db;
+  try { db = new DatabaseSync(path, { readOnly: true }); } catch { return []; }
+  try {
+    const command = opencodeCommand();
+    return db.prepare('SELECT id, title, directory, time_updated AS updatedAt FROM session WHERE time_archived IS NULL ORDER BY time_updated DESC').all()
+      .filter((session) => typeof session.id === 'string' && typeof session.directory === 'string')
+      .map((session) => ({
+        id: `opencode:${session.id}`, sessionId: session.id, provider: 'opencode',
+        cwd: session.directory, command,
+        title: titleOf(session.title, `OpenCode session ${session.id.slice(-6)}`),
+        updatedAt: Math.round((session.updatedAt || 0) / 1000),
+      }));
+  } catch { return []; } finally { db.close(); }
+}
+
+// Local providers are cheap to scan; Codex pages over its app server. A missing
+// Codex still leaves the other providers' history usable.
+async function listHistory(child, cursor = null) {
+  const local = [];
+  for (const scan of [claudeHistory, agyHistory, opencodeHistory]) {
+    try { local.push(...scan()); } catch {}
+  }
+  let codex = { rows: [], nextCursor: null };
+  try { codex = await codexHistory(child, cursor); } catch {}
+  return { rows: [...local, ...codex.rows], nextCursor: codex.nextCursor };
 }
 
 function formatItem(item) {
@@ -607,6 +768,9 @@ if (require.main === module) {
 
 module.exports = {
   listHistory,
+  claudeHistory,
+  agyHistory,
+  opencodeHistory,
   readMessages,
   sendInstruction,
   formatItem,

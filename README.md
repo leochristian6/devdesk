@@ -30,7 +30,7 @@ The layout uses Herdr's built-in workspace-chrome assets. It also needs Git and 
 Herdr mods are trusted JavaScript and can use Herdr's host commands. Review the source before installing it.
 
 - The project panels inspect the selected repository and run Git commands to show files, changes, branches, and worktrees. The top bar may call gh pr list for the selected branch; GitHub access uses your own gh login.
-- Agents and Services can run Node helpers. Its History panel asks the local Codex app server for session titles and folders, and opening a session can read its messages. Subagent details use local Codex metadata. These features read your machine's existing Codex data; no session data is included in this repository.
+- Agents and Services can run Node helpers. Its History panel reads local session titles and folders for the saved projects from the Codex app server, Claude Code transcripts, Antigravity conversations, and OpenCode's database. Subagent details use the same local metadata. These features read your machine's existing agent data; no session data is included in this repository.
 - The native toast mod calls terminal-notifier on macOS only, when Herdr is in the background and an agent notification needs attention. It sends a generic message; Herdr's in-app toast remains available if terminal-notifier is missing.
 - Local editor caches, generated view images, workspace selection, and Herdr state files are not included.
 

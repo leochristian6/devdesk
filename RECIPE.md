@@ -19,7 +19,7 @@ A project-centered Herdr workspace that keeps saved projects and their Git workt
 - Files and Changes switch in the top bar. Files browses the selected repository; Changes shows its Git state and opens diffs and review actions. File and terminal tabs share the center workspace.
 - Agents can be sorted by priority or grouped by space. Status sections are Needs you (blocked), Done, Working, and Idle; pinned agents remain at the top. Clicking an agent focuses its terminal.
 - Services shows Composer processes reported as agents, with Running, Needs you, or Stopped status.
-- History lists local Codex sessions. Selecting a session reopens or focuses it; the panel can load messages when opened.
+- History lists local Codex, Claude Code, Antigravity, and OpenCode sessions for the saved projects and their worktrees. Selecting a session reopens it in its agent.
 - Notifications remain in Herdr. On macOS, the custom toast can also send a generic system notification for an agent that needs attention while the app is in the background.
 
 ## Built from
