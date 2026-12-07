@@ -2,16 +2,57 @@
 // Changes (checkboxes, discard, commit, push) and History (commits → files),
 // a unified or split diff, image before/after, and review comments: select
 // lines, comment, collect them, copy them for an agent.
-import { div, image } from "gpui-kit";
+import { div, image, PathBuilder, Background } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, TextareaState, Textarea, Scrollbar, v_virtual_list } from "gpui-base";
 import { props, theme, settings, shared, setShared, appHome, openOverlay, closeOverlay } from "herdr";
 import { t } from "../lib/i18n.js";
 import { git, here } from "../lib/git.js";
 import { readChanges, fileDiff, commitFileDiff, unifiedRows, splitRows, commit, discard, ahead, push, history, commitFiles, isImage, imageVersions, imageSize, fit } from "../lib/changes.js";
+import { layoutGraph, laneColor } from "../lib/graph.js";
 import { icon } from "../lib/ui.js";
 import { badge, checkbox } from "./changes.js";
 
 const ROW = 20;
+const GRAPH_ROW = 38, GRAPH_LANE = 14, GRAPH_MAX = 16;
+
+// One row of the commit graph: lane lines painted behind a node ring. Each
+// colour gets one path so a row is a handful of paint_path elements, not one
+// per segment.
+function graphCell(row, th, width) {
+  const half = GRAPH_ROW / 2;
+  const x = (lane) => Math.min(lane, GRAPH_MAX - 1) * GRAPH_LANE + GRAPH_LANE / 2;
+  const groups = new Map();
+  const path = (lane) => {
+    const color = laneColor(th, lane);
+    if (!groups.has(color)) groups.set(color, PathBuilder.stroke(1.5));
+    return groups.get(color);
+  };
+  for (const lane of row.before) {
+    if (lane >= GRAPH_MAX) continue;
+    const p = path(lane);
+    p.move_to(x(lane), 0);
+    p.line_to(x(lane), lane === row.lane ? half : GRAPH_ROW);
+  }
+  for (const edge of row.edges) {
+    if (edge.to >= GRAPH_MAX) continue;
+    const p = path(edge.to), from = x(edge.from), to = x(edge.to);
+    p.move_to(from, half);
+    if (edge.from === edge.to) p.line_to(to, GRAPH_ROW);
+    else p.cubic_bezier_to(to, GRAPH_ROW, from, half + GRAPH_ROW * 0.25, to, half + GRAPH_ROW * 0.06);
+  }
+  return div().w(width).h(GRAPH_ROW).flex_none().relative()
+    .children([...groups.entries()].map(([color, builder]) =>
+      window.paint_path(builder.build(), Background.solid(color)).absolute().top(0).left(0).size_full()))
+    .when(row.lane < GRAPH_MAX, (el) => el.child(div().absolute().left(x(row.lane) - 3.5).top(half - 3.5).size(7).rounded_full()
+      .bg(th.background).border_2().border_color(laneColor(th, row.lane))));
+}
+
+function refChip(ref, th) {
+  const color = ref.kind === "head" ? th.ansi2 : ref.kind === "tag" ? th.ansi3 : ref.kind === "remote" ? th.dim : th.ansi4;
+  const label = ref.kind === "head" && ref.name !== "HEAD" ? `HEAD · ${ref.name}` : ref.name;
+  return div().px(5).py(0.5).flex_none().max_w(140).truncate().rounded(4).border_1().border_color(color + "55")
+    .text_size(10).text_color(color).child(label);
+}
 
 export function reviewList(root) {
   const all = shared("herdr-devdesk.review");
@@ -30,7 +71,7 @@ export class Diff {
     this.tab = p.tab === "history" ? "history" : "changes";
     this.docked = Boolean(p.docked); this.pickNonce = null; this.initialPath = p.path ?? null;
     this.view = localStorage.getItem("view") === "split" ? "split" : "unified";
-    this.files = []; this.excluded = new Set(); this.commits = []; this.commit = null; this.commitFiles = [];
+    this.files = []; this.excluded = new Set(); this.commits = []; this.layout = []; this.graphWidth = 0; this.commit = null; this.commitFiles = [];
     this.file = null; this.rows = []; this.split = []; this.note = null; this.images = null; this.sel = null;
     this.ahead = { count: 0, upstream: null };
     this.summary = InputState.new({ placeholder: t("summaryPlaceholder") });
@@ -59,7 +100,12 @@ export class Diff {
       this.files = files; this.hasHead = hasHead;
       for (const path of [...this.excluded]) if (!files.some((f) => f.path === path)) this.excluded.delete(path);
       this.ahead = await ahead(this.root, this.on);
-      if (this.tab === "history" && !this.commits.length) this.commits = await history(this.root, this.on);
+      if (this.tab === "history" && !this.commits.length) {
+        this.commits = await history(this.root, this.on);
+        this.layout = layoutGraph(this.commits);
+        const lanes = this.layout.reduce((n, row) => Math.max(n, row.maxLane + 1), 0);
+        this.graphWidth = Math.min(lanes, GRAPH_MAX) * GRAPH_LANE + 2;
+      }
       if (this.tab === "changes" && this.file && !this.commit && !files.some((f) => f.path === this.file.path)) this.showFile(null);
       if (this.tab === "changes" && !this.file && !this.docked) {
         const file = this.initialPath ? files.find((f) => f.path === this.initialPath) : files[0];
@@ -293,11 +339,22 @@ export class Diff {
         .child(div().flex_1().min_w(0).truncate().text_size(12).text_color(th.muted).child(`${this.commit.short} ${this.commit.subject}`)))
       .child(v_flex().id("dlg-commit-files").flex_1().min_h(0).py(4).overflow_y_scrollbar().children(this.commitFiles.map((f) => this.fileRow(f, th, { selectable: false })))
         .when(!this.commitFiles.length, (el) => el.child(div().p(10).text_size(12).text_color(th.dim).child(t("noFileChanges")))));
+    const font = settings().font_family ?? "JetBrains Mono";
     return v_flex().id("dlg-commits").size_full().py(4).overflow_y_scrollbar()
-      .children(this.commits.map((c) => v_flex().id(`c-${c.hash}`).mx(4).px(8).py(6).gap(2).rounded(4).cursor_pointer().hover((s) => s.bg(th.hover))
-        .on_click((_e, cx) => this.pickCommit(c, cx))
-        .child(div().truncate().text_color(th.foreground).child(c.subject))
-        .child(h_flex().gap(6).text_size(11).text_color(th.dim).child(div().font_family("JetBrains Mono").child(c.short)).child(div().truncate().child(`${c.author} · ${c.when}`)))))
+      .children(this.commits.map((c, i) => {
+        const row = this.layout[i], refs = c.refs ?? [];
+        return h_flex().id(`c-${c.hash}`).mx(4).px(4).h(GRAPH_ROW).flex_none().gap(6).items_center().rounded(4).cursor_pointer()
+          .hover((s) => s.bg(th.hover)).on_click((_e, cx) => this.pickCommit(c, cx))
+          .when(Boolean(row), (el) => el.child(graphCell(row, th, this.graphWidth || GRAPH_LANE + 2)))
+          .child(v_flex().flex_1().min_w(0).gap(1)
+            .child(h_flex().flex_1().min_w(0).gap(5).items_center()
+              .child(div().flex_1().min_w(0).truncate().text_color(th.foreground).child(c.subject))
+              .children(refs.slice(0, 3).map((ref) => refChip(ref, th)))
+              .when(refs.length > 3, (el) => el.child(div().flex_none().text_size(10).text_color(th.dim).child(`+${refs.length - 3}`))))
+            .child(h_flex().gap(6).text_size(10.5).text_color(th.dim)
+              .child(div().font_family(font).child(c.short))
+              .child(div().truncate().child(`${c.author} · ${c.when}`))));
+      }))
       .when(!this.commits.length, (el) => el.child(div().p(10).text_size(12).text_color(th.dim).child(t("noCommits"))));
   }
 
@@ -328,7 +385,7 @@ export class Diff {
         .child(icon("git-branch", 14).text_color(th.muted)).child(div().font_semibold().child(this.branch ?? ""))
         .when(!this.docked, (el) => el.child(h_flex().ml(8).p(3).gap(2).rounded(7).bg(th.raised)
           .child(seg("tab-changes", t("changes"), this.tab === "changes", (_e, cx) => this.setTab("changes", cx), "git-compare"))
-          .child(seg("tab-history", t("history"), this.tab === "history", (_e, cx) => this.setTab("history", cx), "clock"))))
+          .child(seg("tab-history", t("graph"), this.tab === "history", (_e, cx) => this.setTab("history", cx), "git-commit"))))
         .child(div().flex_1())
         .when(queued > 0, (el) => el.child(h_flex().id("review").h(28).px(10).gap(6).items_center().rounded(6).border_1().border_color(th.input).cursor_pointer().text_size(12)
           .hover((s) => s.bg(th.hover))
@@ -340,7 +397,7 @@ export class Diff {
         .when(!this.docked, (el) => el.child(div().id("close").size(26).flex().items_center().justify_center().rounded(6).cursor_pointer().text_color(th.dim).hover((s) => s.bg(th.hover))
           .on_click(() => closeOverlay(props().overlay)).child(icon("x", 14)))))
       .child(h_flex().flex_1().min_h(0)
-        .when(!this.docked, (row) => row.child(v_flex().w(360).flex_none().h_full().border_r(1).border_color(th.border)
+        .when(!this.docked, (row) => row.child(v_flex().w(this.tab === "history" ? 440 : 360).flex_none().h_full().border_r(1).border_color(th.border)
           .child(this.tab === "changes" ? this.changesList(th) : this.historyList(th))))
         .child(v_flex().flex_1().min_w(0).h_full()
           .when(Boolean(f), (el) => el.child(h_flex().h(36).flex_none().px(12).gap(8).items_center().border_b(1).border_color(th.border)

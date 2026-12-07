@@ -10,6 +10,7 @@ import { git, repoOf, here, READ } from "../lib/git.js";
 import { reveal } from "../lib/os.js";
 import { icon, stop, find } from "../lib/ui.js";
 import { openProjectSearch } from "./projectSearch.js";
+import { openDiffDialog } from "./changes.js";
 
 const PR_EVERY = 60_000;
 
@@ -121,6 +122,7 @@ export class Topbar {
         .child(this.mode("changes", th, h_flex().gap(5).items_center()
           .child(icon("git-branch", 14))
           .child(div().text_size(11.5).text_color(th.ansi4).child(`${stats.files ?? 0} files`)))))
+      .child(ghost("git-graph", "git-commit", t("gitGraph"), () => openDiffDialog(null, "history")))
       .child(ghost("project-search", "search", t("projectSearch"), openProjectSearch))
       .child(h_flex().flex_1().min_w(0).justify_center().gap(8).items_center()
         .child(div().id("project-name").font_semibold().text_size(14).text_color(th.foreground).truncate().rounded(5).px(4)
