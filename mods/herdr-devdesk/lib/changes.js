@@ -142,12 +142,46 @@ export async function push(root, on, upstream) {
   if (r.code !== 0) throw new Error((r.stderr || r.stdout).trim());
 }
 
-// The last commits: [{ hash, short, subject, author, when }].
-export async function history(root, on, count = 200) {
-  const r = await git(root, ["log", `-${count}`, "--format=%H%x1f%h%x1f%s%x1f%an%x1f%cr"], on);
+// The last commits on every branch: [{ hash, short, parents, subject, author, when, refs }].
+// Refs come from --decorate=full, so a local branch with a slash is not
+// mistaken for a remote one.
+export async function history(root, on, count = 400) {
+  const r = await git(root, ["log", "--all", "--date-order", `-${count}`, "--decorate=full", "--format=%H%x1f%h%x1f%P%x1f%s%x1f%an%x1f%cr%x1f%D"], on);
   if (!r.ok) return [];
-  return r.out.split("\n").filter(Boolean).map((l) => { const [hash, short, subject, author, when] = l.split("\x1f"); return { hash, short, subject, author, when }; });
+  return r.out.split("\n").filter(Boolean).map((l) => {
+    const [hash, short, parentList, subject, author, when, deco = ""] = l.split("\x1f");
+    return { hash, short, parents: parentList ? parentList.split(" ") : [], subject, author, when, refs: parseRefs(deco) };
+  });
 }
+
+function parseRefs(deco) {
+  const refs = [];
+  for (const raw of deco.split(", ")) {
+    const label = raw.trim();
+    if (!label) continue;
+    if (label === "HEAD") refs.push({ kind: "head", name: "HEAD" });
+    else if (label.startsWith("HEAD -> ")) refs.push({ kind: "head", name: shortRef(label.slice(8)) });
+    else if (label.startsWith("tag: ")) refs.push({ kind: "tag", name: shortRef(label.slice(5)) });
+    else if (label.includes(" -> ")) refs.push({ kind: "remote", name: shortRef(label.split(" -> ").pop()) });
+    else if (label.startsWith("refs/heads/")) refs.push({ kind: "branch", name: label.slice(11) });
+    else if (label.startsWith("refs/remotes/")) {
+      const name = label.slice(13);
+      if (!name.endsWith("/HEAD")) refs.push({ kind: "remote", name });
+    } else if (label.startsWith("refs/tags/")) refs.push({ kind: "tag", name: label.slice(10) });
+    else refs.push({ kind: "branch", name: label });
+  }
+  const heads = new Set(refs.filter((r) => r.kind === "head").map((r) => r.name));
+  const seen = new Set();
+  return refs.filter((r) => {
+    if (r.kind === "branch" && heads.has(r.name)) return false;
+    const id = `${r.kind}:${r.name}`;
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
+}
+
+const shortRef = (name) => name.replace(/^refs\/heads\//, "").replace(/^refs\/remotes\//, "").replace(/^refs\/tags\//, "");
 
 // A commit's files: [{ path, from?, status, add, del, binary }].
 export async function commitFiles(root, on, hash) {

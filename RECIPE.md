@@ -16,7 +16,9 @@ A project-centered Herdr workspace that keeps saved projects and their Git workt
 ## How it behaves
 
 - Select a project to open its active profile. Expand it to select an existing space or open a main/worktree checkout; project and profile context menus provide related actions.
-- Files and Changes switch in the top bar. Files browses the selected repository; Changes shows its Git state and opens diffs and review actions. File and terminal tabs share the center workspace.
+- Files and Changes switch in the top bar. Files browses the selected repository; Changes shows its Git state and opens diffs and review actions. The top bar's commit-graph button opens the Graph tab, which draws lanes for every branch, tag, and remote; selecting a commit shows its files and diff. File and terminal tabs share the center workspace.
+- In a file tab, cmd-s / ctrl-s saves the editor (keys.json binds `herdr-devdesk.save`). Unsaved edits show a dot; saving writes the file and clears it.
+- The file editor's footer shows the last commit for the line under the cursor: author, relative time, short hash, and summary. It refreshes as the cursor moves and uses `git blame` on the file's folder, so it works on remote machines too.
 - Agents can be sorted by priority or grouped by space. Status sections are Needs you (blocked), Done, Working, and Idle; pinned agents remain at the top. Clicking an agent focuses its terminal.
 - Services shows Composer processes reported as agents, with Running, Needs you, or Stopped status.
 - History lists local Codex, Claude Code, Antigravity, and OpenCode sessions for the saved projects and their worktrees. Selecting a session reopens it in its agent.

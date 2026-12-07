@@ -8,6 +8,8 @@ A project-centered Herdr layout for working across repositories, Git worktrees, 
 
 - The Herdr Devdesk layout and its light and dark themes.
 - The Herdr Devdesk project/worktree, Files, Changes, and tab panels.
+- A commit graph in the Changes dialog's Graph tab: lanes, branches, tags, and remotes across all branches; select a commit to see its files and diff.
+- A file editor with syntax highlighting, cmd-s / ctrl-s save, and current-line git blame (author, relative time, commit) in the editor footer.
 - Required Herdr Devdesk, Agents and Services, and native toast mods.
 - Original attribution and third-party license notices that accompanied the source mods.
 - A Herdr recipe describing the layout so it can be rebuilt or adapted.
@@ -19,6 +21,7 @@ Copy the contents of this repository into your Herdr app home, keeping the folde
 - Copy layouts/herdr-devdesk.json and layouts/herdr-devdesk.png into the app home's layouts folder.
 - Copy each folder in mods into the app home's mods folder.
 - Copy both JSON files in themes into the app home's themes folder.
+- Merge the sections in keys.json into the app home's keys.json. This binds cmd-s / ctrl-s to save in the file editor.
 - In Herdr, select Herdr Devdesk from the layout picker.
 
 On macOS and Linux the default app home is usually ~/.config/herdr-app. Use your configured Herdr app home on other setups. Check for existing folders before copying; do not overwrite a mod that you have already customized.

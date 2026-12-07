@@ -1,0 +1,6 @@
+{
+  "mod:herdr-devdesk": {
+    "cmd-s": "herdr-devdesk.save",
+    "ctrl-s": "herdr-devdesk.save"
+  }
+}

@@ -12,6 +12,7 @@ import { t } from "../lib/i18n.js";
 import { fileIcon } from "../lib/fileIcons.js";
 import { fileKey, setDirty } from "../lib/editor.js";
 import { isImage, imageSize, fit } from "../lib/changes.js";
+import { blameLine, lineAt } from "../lib/blame.js";
 import { button, icon } from "../lib/ui.js";
 import { rangeAtLine, textMatches } from "../lib/search.js";
 import { openProjectSearch } from "./projectSearch.js";
@@ -35,11 +36,13 @@ export class EditorPart {
     this.mode = localStorage.getItem("mdMode") ?? "split";
     this.readonly = Boolean(this.on);
     this.state = null; this.saved = null; this.dirty = false; this.banner = null; this.request = null;
+    this.blame = null; this.blameLine = null; this.blameToken = 0;
     this.location = p.location; this.findFocus = cx.focus_handle();
     this.recovery = `${appHome()}/mods/herdr-devdesk/.cache/recovery/${this.id}.txt`; this.recovered = null;
     cx.spawn(async (cx) => { await this.load(cx); });
     cx.timer.every(3000, (cx) => this.poll(cx));
     cx.timer.every(1500, () => { this.keepRecovery(); });
+    cx.timer.every(400, (cx) => this.trackBlame(cx));
   }
 
   async load(cx) {
@@ -60,6 +63,7 @@ export class EditorPart {
       // A tab closed while unsaved leaves its flag behind; a fresh load is clean.
       setDirty(this.path, this.on, false);
       this.makeState(text);
+      this.blame = null; this.blameLine = null;
       this.kind = MARKDOWN.test(this.path) ? "markdown" : "text";
       if (!this.readonly) {
         const rec = await fs.readFile(this.recovery, "utf8").catch(() => null);
@@ -85,6 +89,30 @@ export class EditorPart {
     if (dirty !== this.dirty) { this.dirty = dirty; setDirty(this.path, this.on, dirty); cx.notify(); }
     else if (this.kind === "markdown" && this.mode !== "edit") cx.notify();
     if (this.findOpen) this.updateFind(cx, false);
+  }
+
+  // Follows the cursor: the line changed, so ask git who last touched it.
+  // EditorState has no selection event, so poll it.
+  trackBlame(cx) {
+    if (!this.state) return;
+    if (this.kind === "markdown" && this.mode === "preview") {
+      if (this.blame) { this.blame = null; cx.notify(); }
+      return;
+    }
+    const line = lineAt(this.state.value(), this.state.selected_range().start);
+    if (line === this.blameLine) return;
+    this.blameLine = line;
+    this.blame = null;
+    const token = ++this.blameToken;
+    cx.notify();
+    cx.spawn(async (cx) => {
+      await cx.sleep(120);
+      if (token !== this.blameToken) return;
+      const info = await blameLine(this.path, this.on, line).catch(() => null);
+      if (token !== this.blameToken) return;
+      this.blame = info;
+      cx.notify();
+    });
   }
 
   showCode() {
@@ -211,6 +239,7 @@ export class EditorPart {
       const disk = await readTextFile(this.path, { on: this.on }).catch(() => null);
       if (disk === null) return;
       this.state.set_value(disk); this.markSaved(disk);
+      this.blame = null; this.blameLine = null;
       cx.notify();
     });
   }
@@ -312,6 +341,13 @@ export class EditorPart {
         .when(Boolean(this.state) && !this.readonly, (el) => el.child(button("save", th, this.saving ? t("saving") : t("save"), (_e, cx) => this.save(cx), { disabled: !this.dirty || this.saving }))))
       .when(Boolean(this.banner), (el) => el.child(this.bannerRow(th)))
       .when(Boolean(this.findOpen), (el) => el.child(this.findBar(th)))
-      .child(this.body(th));
+      .child(this.body(th))
+      .when(Boolean(this.blame), (el) => el.child(h_flex().id("blame").h(24).flex_none().px(12).gap(6).items_center()
+        .border_t(1).border_color(th.border).bg(th.chrome).text_size(11).accessibility_label(t("lastEdit"))
+        .child(icon("git-commit", 12).text_color(th.dim))
+        .child(div().text_color(th.muted).child(this.blame.author))
+        .child(div().text_color(th.dim).child(`· ${this.blame.when}`))
+        .child(div().flex_1().min_w(0).truncate().text_color(th.dim).child(`${this.blame.hash} ${this.blame.summary}`))
+        .child(div().text_color(th.dim).child(`L${this.blameLine}`))));
   }
 }

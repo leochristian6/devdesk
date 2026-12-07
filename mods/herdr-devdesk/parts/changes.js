@@ -234,6 +234,6 @@ export class Changes {
   }
 }
 
-export function openDiffDialog(path = null) {
-  openOverlay({ mod: "herdr-devdesk", kind: "dialog", width: 0.92, height: 0.88, props: { part: "diff", path } });
+export function openDiffDialog(path = null, tab = "changes") {
+  openOverlay({ mod: "herdr-devdesk", kind: "dialog", width: 0.92, height: 0.88, props: { part: "diff", path, tab } });
 }
