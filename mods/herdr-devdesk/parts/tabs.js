@@ -4,7 +4,7 @@ import { div, svg, image } from "gpui-kit";
 import { h_flex, ScrollHandle } from "gpui-base";
 import { focused, panes, run, theme, settings, openOverlay, shared, pickFolder, notify } from "herdr";
 import { fileIcon } from "../lib/fileIcons.js";
-import { editorOf, isDirty, baseName, pruneEditors } from "../lib/editor.js";
+import { editorOf, isDirty, baseName, pruneEditors, requestEditor } from "../lib/editor.js";
 import { t } from "../lib/i18n.js";
 import { readProjectConfig } from "../lib/config.js";
 import { repoOf, here } from "../lib/git.js";
@@ -20,11 +20,18 @@ export class Tabs {
   static COMMANDS = ["newTerminal", "newSpaceFromFolder", "diff", "find", "projectSearch", "findInFile"];
 
   command(name, cx) {
+    const tab = focused()?.tab;
+    const file = editorOf(tab);
     if (name === "newTerminal") this.newTerminal(cx);
     if (name === "newSpaceFromFolder") this.newSpaceFromFolder(cx);
     if (name === "diff") openDiffDialog();
     if (name === "projectSearch") openProjectSearch();
-    if (name === "findInFile" && focused()?.terminal) run("terminal.search");
+    // The tab strip is always shown, so it routes file-tab actions to the right
+    // editor through shared state; the editor copy for that tab picks them up.
+    if (name === "findInFile" || name === "save") {
+      if (file) requestEditor(file.path, file.on ?? null, name === "save" ? "save" : "find", { tab });
+      else if (name === "findInFile" && focused()?.terminal) run("terminal.search");
+    }
     if (name === "find") {
       const { space, cwd, on } = here();
       if (cwd) openOverlay({ mod: "herdr-devdesk", kind: "dialog", width: 640, height: 0.6, props: { part: "finder", space: space?.id, cwd, on } });

@@ -62,11 +62,13 @@ export default class HerdrDevdesk extends View {
     this.part = Part ? new Part() : new Missing(p.part);
     this.part.init?.(p, cx);
     // Key commands ("herdr-devdesk.<name>" in keys.json) reach the shown copies; each
-    // part handles the ones it knows (see COMMANDS in its class).
-    if (this.part.command) cx.spawn(async (cx) => {
+    // part handles the ones it knows (see COMMANDS in its class). "focus" arrives when
+    // Herdr gives this copy the keyboard (mod.json "focusable": true).
+    if (this.part.command || this.part.focus) cx.spawn(async (cx) => {
       for (;;) {
         const name = await nextCommand();
-        if (this.part.constructor.COMMANDS?.includes(name)) this.part.command(name, cx);
+        if (name === "focus") this.part.focus?.(cx);
+        else if (this.part.constructor.COMMANDS?.includes(name)) this.part.command(name, cx);
       }
     });
   }

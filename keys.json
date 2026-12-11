@@ -1,6 +1,14 @@
 {
+  "layout:herdr-devdesk": {
+    "cmd-f": "herdr-devdesk.findInFile",
+    "cmd-shift-f": "herdr-devdesk.projectSearch"
+  },
   "mod:herdr-devdesk": {
     "cmd-s": "herdr-devdesk.save",
-    "ctrl-s": "herdr-devdesk.save"
+    "ctrl-s": "herdr-devdesk.save",
+    "cmd-f": "herdr-devdesk.findInFile",
+    "ctrl-f": "herdr-devdesk.findInFile",
+    "cmd-shift-f": "herdr-devdesk.projectSearch",
+    "ctrl-shift-f": "herdr-devdesk.projectSearch"
   }
 }

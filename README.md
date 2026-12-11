@@ -21,7 +21,7 @@ Copy the contents of this repository into your Herdr app home, keeping the folde
 - Copy layouts/herdr-devdesk.json and layouts/herdr-devdesk.png into the app home's layouts folder.
 - Copy each folder in mods into the app home's mods folder.
 - Copy both JSON files in themes into the app home's themes folder.
-- Merge the sections in keys.json into the app home's keys.json. This binds cmd-s / ctrl-s to save in the file editor.
+- Merge the sections in keys.json into the app home's keys.json — do **not** overwrite the file, because Herdr does not fall back to default keybindings when keys.json is edited (overwriting it removes terminal shortcuts such as cmd-v paste and cmd-c copy). This adds `layout:herdr-devdesk` and `mod:herdr-devdesk` bindings for cmd-s / ctrl-s to save, cmd-f / ctrl-f to find (opens the editor's find bar in a file tab, or runs the terminal's search in a terminal tab), and cmd-shift-f / ctrl-shift-f to search the whole project, without altering other shortcuts. One exception: if your `global` section binds `cmd-f` (the default `terminal.search`), move it to the `terminal` section — a global binding also becomes a macOS menu shortcut, which swallows cmd-f before layout and mod bindings see it.
 - In Herdr, select Herdr Devdesk from the layout picker.
 
 On macOS and Linux the default app home is usually ~/.config/herdr-app. Use your configured Herdr app home on other setups. Check for existing folders before copying; do not overwrite a mod that you have already customized.

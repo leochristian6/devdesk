@@ -70,6 +70,11 @@ export class ProjectSearch {
   }
 
   key(event, cx) {
+    if (event.key === "escape") {
+      closeOverlay(props().overlay);
+      cx.stop_propagation();
+      return;
+    }
     const total = this.rows.length;
     if (!total || (event.key !== "up" && event.key !== "down")) return;
     this.active = (this.active + (event.key === "down" ? 1 : total - 1)) % total;

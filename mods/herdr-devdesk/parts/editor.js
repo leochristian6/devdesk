@@ -10,12 +10,11 @@ import { theme, settings, shared, focused, readTextFile, writeTextFile, appHome,
 import * as fs from "fs/promises";
 import { t } from "../lib/i18n.js";
 import { fileIcon } from "../lib/fileIcons.js";
-import { fileKey, setDirty } from "../lib/editor.js";
+import { fileKey, setDirty, editorOf } from "../lib/editor.js";
 import { isImage, imageSize, fit } from "../lib/changes.js";
 import { blameLine, lineAt } from "../lib/blame.js";
 import { button, icon } from "../lib/ui.js";
 import { rangeAtLine, textMatches } from "../lib/search.js";
-import { openProjectSearch } from "./projectSearch.js";
 
 const LANG = { ts: "js", tsx: "js", mts: "js", cts: "js", jsx: "js", mjs: "js", cjs: "js", toml: "yaml", jsonc: "json", json5: "json", svelte: "html", vue: "html", htm: "html", zsh: "bash", sh: "bash", yml: "yaml", py: "python", rb: "ruby", rs: "rust", md: "markdown", mdx: "markdown" };
 const MARKDOWN = /\.(md|mdx|markdown)$/i;
@@ -25,8 +24,17 @@ export class EditorPart {
   static COMMANDS = ["save", "findInFile"];
 
   command(name, cx) {
+    // Keys reach every shown copy; only the focused tab's editor acts.
+    const file = editorOf(focused()?.tab);
+    if (!file || fileKey(file.path, file.on ?? null) !== this.key) return;
     if (name === "save") this.save(cx);
     if (name === "findInFile") this.openFind(cx);
+  }
+
+  // Herdr gives this pane the keyboard (mod.json "focusable"): hand it to the text.
+  focus() {
+    if (this.findOpen) this.findInput?.focus();
+    else this.state?.focus();
   }
 
   init(p, cx) {
@@ -154,6 +162,8 @@ export class EditorPart {
     this.showCode();
     this.matchIndex = (this.matchIndex + step + this.matches.length) % this.matches.length;
     this.state.set_selected_range(this.matches[this.matchIndex]);
+    // The editor only draws its selection while focused; ctrl-f returns to the query.
+    this.state.focus();
     cx.notify();
   }
 
@@ -163,17 +173,9 @@ export class EditorPart {
     cx.notify();
   }
 
+  // Raw fallback for a focused mod pane (Herdr "focusable"); the keys.json binding
+  // is the main path and lands in command().
   searchKeys(event, cx) {
-    if (event.keystroke === "cmd-shift-f") {
-      openProjectSearch();
-      cx.stop_propagation();
-      return;
-    }
-    if (event.keystroke === "cmd-f") {
-      this.openFind(cx);
-      cx.stop_propagation();
-      return;
-    }
     if (this.findOpen && event.key === "escape") {
       this.closeFind(cx);
       cx.stop_propagation();
@@ -257,6 +259,9 @@ export class EditorPart {
       this.location = req.location;
       return;
     }
+    // This runs from render(); openFind/save call cx.notify(), so defer them.
+    if (req.action === "find") { cx.timer.after(0, (cx) => this.openFind(cx)); return; }
+    if (req.action === "save") { cx.timer.after(0, (cx) => this.save(cx)); return; }
     const close = () => { const id = this.myTab(); if (id) run("tab.close", { id, confirmed: true }); };
     if (req.action === "save-close") this.save(cx, close);
     else if (req.action === "discard-close") { if (this.state) this.state.set_value(this.saved ?? ""); this.markSaved(this.saved ?? ""); close(); }
