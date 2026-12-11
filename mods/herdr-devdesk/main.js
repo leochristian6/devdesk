@@ -19,7 +19,6 @@ import { OpenIn } from "./parts/openIn.js";
 import { EditorPart } from "./parts/editor.js";
 import { FileMenu, FilePrompt, FileDelete, Unsaved } from "./parts/fileMenu.js";
 import { Finder } from "./parts/finder.js";
-import { ProjectSearch } from "./parts/projectSearch.js";
 import { Files } from "./parts/files.js";
 import { Changes } from "./parts/changes.js";
 
@@ -44,7 +43,6 @@ const PARTS = {
   fileDelete: FileDelete,
   unsaved: Unsaved,
   finder: Finder,
-  projectSearch: ProjectSearch,
   files: Files,
   changes: Changes,
 };

@@ -80,12 +80,22 @@
                   }
                 },
                 {
-                  "id": "changes",
+                  "id": "git-panel",
                   "type": "block",
                   "content": {
-                    "mod": "herdr-devdesk",
+                    "mod": "devdesk-git"
+                  }
+                },
+                {
+                  "id": "search",
+                  "type": "block",
+                  "content": {
+                    "mod": "project-search",
                     "props": {
-                      "part": "changes"
+                      "back": {
+                        "stack": "panel",
+                        "child": "files"
+                      }
                     }
                   }
                 }
@@ -101,6 +111,24 @@
               "id": "terminal-area",
               "type": "column",
               "children": [
+                {
+                  "id": "search-keys",
+                  "type": "block",
+                  "size": {
+                    "px": 0
+                  },
+                  "content": {
+                    "mod": "project-search",
+                    "props": {
+                      "keys": true,
+                      "show": {
+                        "panel": "panel",
+                        "stack": "panel",
+                        "child": "search"
+                      }
+                    }
+                  }
+                },
                 {
                   "id": "tabs",
                   "type": "block",

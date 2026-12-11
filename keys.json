@@ -1,14 +1,26 @@
 {
   "layout:herdr-devdesk": {
     "cmd-f": "herdr-devdesk.findInFile",
-    "cmd-shift-f": "herdr-devdesk.projectSearch"
+    "cmd-shift-f": "project-search.toggle",
+    "f4": "project-search.next",
+    "shift-f4": "project-search.prev"
   },
   "mod:herdr-devdesk": {
     "cmd-s": "herdr-devdesk.save",
     "ctrl-s": "herdr-devdesk.save",
     "cmd-f": "herdr-devdesk.findInFile",
     "ctrl-f": "herdr-devdesk.findInFile",
-    "cmd-shift-f": "herdr-devdesk.projectSearch",
-    "ctrl-shift-f": "herdr-devdesk.projectSearch"
+    "cmd-shift-f": "project-search.toggle",
+    "ctrl-shift-f": "project-search.toggle"
+  },
+  "mod:project-search": {
+    "alt-up": "project-search.older",
+    "alt-down": "project-search.newer"
+  },
+  "mod:project-search > Input": {
+    "cmd-shift-f": "project-search.toggle",
+    "down": "project-search.list",
+    "tab": "project-search.tab",
+    "shift-tab": "project-search.back-tab"
   }
 }

@@ -6,17 +6,14 @@ import { h_flex } from "gpui-base";
 import { run, theme, layout, readTextFile, shared, openOverlay, exec, window, settings } from "herdr";
 import { savedProjects, projectName } from "../lib/projects.js";
 import { t } from "../lib/i18n.js";
-import { git, repoOf, here, READ } from "../lib/git.js";
+import { repoOf, here } from "../lib/git.js";
 import { reveal } from "../lib/os.js";
 import { icon, stop, find } from "../lib/ui.js";
-import { openProjectSearch } from "./projectSearch.js";
-import { openDiffDialog } from "./changes.js";
 
 const PR_EVERY = 60_000;
 
 export class Topbar {
   init(_props, cx) {
-    this.stats = { files: 0 };
     this.repo = null;
     this.prs = {}; // "root:branch" -> { pr, at }
     this.refresh(cx);
@@ -37,15 +34,8 @@ export class Topbar {
     cx.spawn(async (cx) => {
       try {
         const repo = await repoOf(cwd, on);
-        let files = 0;
-        if (repo) {
-          const head = await git(repo.top, ["rev-parse", "--verify", "HEAD"], on);
-          const num = await git(repo.top, [...READ, "diff", ...(head.ok ? ["HEAD"] : ["--cached"]), "--numstat"], on);
-          const fresh = await git(repo.top, [...READ, "ls-files", "--others", "--exclude-standard"], on);
-          files = num.out.split("\n").filter(Boolean).length + fresh.out.split("\n").filter(Boolean).length;
-          await this.pullRequest(repo.top, branch, on);
-        }
-        this.repo = repo; this.stats = { files }; this.key = key;
+        if (repo) await this.pullRequest(repo.top, branch, on);
+        this.repo = repo; this.key = key;
       } catch {}
       finally { this.busy = false; cx.notify(); }
     });
@@ -97,7 +87,6 @@ export class Topbar {
     const repo = current ? this.repo : null;
     const saved = repo ? savedProjects().find((p) => p.path === repo.main && (p.machine ?? null) === (on ?? null)) : null;
     const name = repo ? projectName(saved ?? { path: repo.main }) : space?.name ?? "";
-    const stats = current ? this.stats : { files: 0 };
     const pr = repo && branch ? this.prs[`${on ?? ""}:${repo.top}:${branch}`]?.pr : null;
     // macOS draws its window buttons at the layout's traffic_lights over this
     // bar when the sidebar is hidden or narrower than they are (as Herdr's own
@@ -119,11 +108,8 @@ export class Topbar {
         .child(icon("sidebar", 15))))
       .child(h_flex().p(3).gap(2).rounded(8).bg(th.raised)
         .child(this.mode("files", th, icon("folder", 14)))
-        .child(this.mode("changes", th, h_flex().gap(5).items_center()
-          .child(icon("git-branch", 14))
-          .child(div().text_size(11.5).text_color(th.ansi4).child(`${stats.files ?? 0} files`)))))
-      .child(ghost("git-graph", "git-commit", t("gitGraph"), () => openDiffDialog(null, "history")))
-      .child(ghost("project-search", "search", t("projectSearch"), openProjectSearch))
+        .child(this.mode("git-panel", th, icon("git-branch", 14))))
+      .child(ghost("project-search", "search", t("projectSearch"), () => run("project-search.toggle")))
       .child(h_flex().flex_1().min_w(0).justify_center().gap(8).items_center()
         .child(div().id("project-name").font_semibold().text_size(14).text_color(th.foreground).truncate().rounded(5).px(4)
           .when(Boolean(repo && !on), (el) => el.cursor_pointer().hover((s) => s.bg(th.hover)).tooltip(repo.top).on_mouse_down("left", stop).on_click(() => reveal(repo.top)))

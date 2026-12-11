@@ -4,7 +4,7 @@ import { div, svg, image } from "gpui-kit";
 import { h_flex, ScrollHandle } from "gpui-base";
 import { focused, panes, run, theme, settings, openOverlay, shared, pickFolder, notify } from "herdr";
 import { fileIcon } from "../lib/fileIcons.js";
-import { editorOf, isDirty, baseName, pruneEditors, requestEditor } from "../lib/editor.js";
+import { editorOf, isDirty, baseName, pruneEditors, requestEditor, openFile } from "../lib/editor.js";
 import { t } from "../lib/i18n.js";
 import { readProjectConfig } from "../lib/config.js";
 import { repoOf, here } from "../lib/git.js";
@@ -12,12 +12,11 @@ import { openTerminal } from "../lib/terminal.js";
 import { icon, dot } from "../lib/ui.js";
 import { tabStripItems } from "../lib/tab-strip.js";
 import { openDiffDialog } from "./changes.js";
-import { openProjectSearch } from "./projectSearch.js";
 
 const GROUP_LABELS = { terminal: "Terminal", ai: "AI", other: "Files" };
 
 export class Tabs {
-  static COMMANDS = ["newTerminal", "newSpaceFromFolder", "diff", "find", "projectSearch", "findInFile"];
+  static COMMANDS = ["newTerminal", "newSpaceFromFolder", "diff", "find", "findInFile"];
 
   command(name, cx) {
     const tab = focused()?.tab;
@@ -25,7 +24,6 @@ export class Tabs {
     if (name === "newTerminal") this.newTerminal(cx);
     if (name === "newSpaceFromFolder") this.newSpaceFromFolder(cx);
     if (name === "diff") openDiffDialog();
-    if (name === "projectSearch") openProjectSearch();
     // The tab strip is always shown, so it routes file-tab actions to the right
     // editor through shared state; the editor copy for that tab picks them up.
     if (name === "findInFile" || name === "save") {
@@ -41,6 +39,14 @@ export class Tabs {
   init(_props, cx) {
     this.scroll = ScrollHandle.new();
     cx.timer.every(5000, () => pruneEditors());
+    // Files other mods ask to open (project-search): shared "herdr-devdesk.openRequest".
+    this.openNonce = shared("herdr-devdesk.openRequest")?.nonce;
+    cx.timer.every(150, (cx) => {
+      const req = shared("herdr-devdesk.openRequest");
+      if (!req || req.nonce === this.openNonce) return;
+      this.openNonce = req.nonce;
+      cx.spawn(async (cx) => openFile(cx, req));
+    });
   }
 
   // An unsaved file asks before its tab closes.

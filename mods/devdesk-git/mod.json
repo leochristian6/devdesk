@@ -1,0 +1,42 @@
+{
+  "place": "none",
+  "title": "Devdesk Git",
+  "palette": [
+    {
+      "title": "Git: Switch Branch",
+      "command": "devdesk-git.branches",
+      "group": "Git",
+      "words": "checkout refs find"
+    },
+    {
+      "title": "Git: Fetch",
+      "command": "devdesk-git.fetch",
+      "group": "Git",
+      "words": "remote"
+    },
+    {
+      "title": "Git: Pull",
+      "command": "devdesk-git.pull",
+      "group": "Git",
+      "words": "remote fast-forward"
+    },
+    {
+      "title": "Git: Push",
+      "command": "devdesk-git.push",
+      "group": "Git",
+      "words": "remote"
+    },
+    {
+      "title": "Git: Refresh",
+      "command": "devdesk-git.refresh",
+      "group": "Git",
+      "words": "reload"
+    },
+    {
+      "title": "Git: Write Commit Message",
+      "command": "devdesk-git.write",
+      "group": "Git",
+      "words": "generate ai commit message"
+    }
+  ]
+}

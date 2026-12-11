@@ -1,0 +1,9 @@
+{
+  "place": "none",
+  "title": "Diff",
+  "focusable": true,
+  "palette": [
+    { "title": "Devdesk Diff: Toggle Line Wrap", "command": "devdesk-diff.wrap", "words": "wrap long lines diff" },
+    { "title": "Devdesk Diff: Toggle File or Commit List", "command": "devdesk-diff.toggle-list", "words": "show hide sidebar changed files history commits" }
+  ]
+}
