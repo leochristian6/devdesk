@@ -425,12 +425,12 @@ export default class GitPanel extends View {
     }
     // What was selected may be gone: a commit rewritten, the last change committed.
     if (this.offer && this.offer.branch !== st.branch) this.offer = null;
-    if (this.sel?.kind === "work" && !dirty && !this.offer) this.sel = null;
     // Of two commits compared, the one still there stays selected by itself.
     if (this.sel?.kind === "commit" && this.sel.other && !this.index.has(this.sel.other)) this.sel = { kind: "commit", sha: this.sel.sha };
     if (this.sel?.kind === "commit" && !this.index.has(this.sel.sha)) this.sel = this.sel.other ? { kind: "commit", sha: this.sel.other } : null;
     if (this.sel?.kind === "stash" && !this.stashes.some((s) => s.sha === this.sel.sha)) this.sel = null;
-    if (!this.sel) this.sel = dirty ? { kind: "work" } : st.oid && this.index.has(st.oid) ? { kind: "commit", sha: st.oid } : null;
+    // Herdr Devdesk: with nothing to commit the panel says "No changes", not HEAD's commit.
+    if (!this.sel) this.sel = { kind: "work" };
     if (this.sel?.kind === "commit") this.load(this.sel.sha);
     this.between();
   }
@@ -814,9 +814,7 @@ export default class GitPanel extends View {
   // Puts away what was chosen (a stash, in the Refs view): back to what a read selects by
   // itself, what is not committed or else HEAD's commit.
   unpick() {
-    const st = this.status;
-    this.sel = st.staged.length + st.unstaged.length ? { kind: "work" } : st.oid && this.index.has(st.oid) ? { kind: "commit", sha: st.oid } : null;
-    if (this.sel?.kind === "commit") this.load(this.sel.sha);
+    this.sel = { kind: "work" };
   }
 
   // A second commit, to compare with the one selected (a Shift-click on its row, or the
@@ -1439,7 +1437,7 @@ export default class GitPanel extends View {
       ]));
       rows.push(...list("unstaged", st.unstaged), ...more(st.unstaged));
     }
-    if (!total) rows.push(div().px(8).py(10).text_size(12).text_color(t.dim).child("Committed. Nothing else to commit."));
+    if (!total) rows.push(div().px(8).py(10).text_size(12).text_color(t.dim).child("No changes"));
     return v_flex().size_full().min_h(0)
       .child(div().flex_1().min_h(0).relative()
         .child(v_flex().id("git-work").absolute().inset_0().overflow_y_scroll().p(6).children(rows))
