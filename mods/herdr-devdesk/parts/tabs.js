@@ -14,7 +14,7 @@ import { tabStripItems } from "../lib/tab-strip.js";
 import { openDiffDialog } from "./changes.js";
 import { openProjectSearch } from "./projectSearch.js";
 
-const GROUP_LABELS = { terminal: "Terminal", ai: "AI" };
+const GROUP_LABELS = { terminal: "Terminal", ai: "AI", other: "Files" };
 
 export class Tabs {
   static COMMANDS = ["newTerminal", "newSpaceFromFolder", "diff", "find", "projectSearch", "findInFile"];
@@ -79,7 +79,7 @@ export class Tabs {
     openOverlay({ mod: "herdr-devdesk", kind: "popup", width: 300, height: 360, props: { part: "templates", space: space?.id, cwd, on } });
   }
 
-  tab(c, th, allPanes, service) {
+  tab(c, th, allPanes, service, compact) {
     const file = editorOf(c.id);
     const pane = allPanes.find((p) => p.tab === c.id && (p.app || p.status || p.program?.agent))
       ?? allPanes.find((p) => p.tab === c.id);
@@ -95,23 +95,27 @@ export class Tabs {
       .text_color(c.active ? th.foreground : th.dim).hover((s) => s.text_color(th.foreground))
       .on_click(() => run("tab.select", { id: c.id }))
       .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); openOverlay({ mod: "menu", kind: "popup", width: 200, props: { tab: "tab", target: { id: c.id, space: here().space?.id } } }); })
+      .when(compact, (el) => el.tooltip(name).accessibility_label(name))
       .child(glyph)
-      .child(div().min_w(0).truncate().child(name))
+      .when(!compact, (el) => el.child(div().min_w(0).truncate().child(name)))
       .when(Boolean(dot(c.status, th)), (el) => el.child(dot(c.status, th)))
       .when(unsaved, (el) => el.child(div().size(7).rounded(4).bg(th.foreground).flex_none()))
-      .child(div().id(`tab-close-${c.id}`).size(16).flex().items_center().justify_center().rounded(4).text_color(th.dim)
+      .when(!compact, (el) => el.child(div().id(`tab-close-${c.id}`).size(16).flex().items_center().justify_center().rounded(4).text_color(th.dim)
         .hover((s) => s.bg(th.hover).text_color(th.foreground))
         .when(service && !file, (el) => el.tooltip("Hide tab · service keeps running"))
         .on_click((_e, cx) => { cx.stop_propagation(); this.close(c, service); })
-        .child(icon("x", 11)));
+        .child(icon("x", 11))));
   }
 
-  groupLabel(group, showDivider, th) {
-    return h_flex().id(`tab-group-${group}`).h_full().items_center().flex_none().gap(8)
-      .when(showDivider, (el) => el.child(div().ml(6).w(1).h(16).bg(th.border).flex_none()))
-      .when(Boolean(GROUP_LABELS[group]), (el) => el.child(
-        div().pl(showDivider ? 0 : 8).pr(2).text_size(11).font_weight(600)
-          .text_color(th.muted).child(GROUP_LABELS[group])));
+  // One group open at a time; a collapsed group shows only its label and count.
+  groupLabel(group, count, open, showDivider, th) {
+    return h_flex().id(`tab-group-${group}`).h_full().items_center().flex_none().gap(6).cursor_pointer()
+      .text_color(open ? th.foreground : th.muted).hover((s) => s.text_color(th.foreground))
+      .on_click((_e, cx) => { this.open = open ? "" : group; cx.notify(); }) // "" = all closed
+      .when(showDivider, (el) => el.child(div().ml(6).mr(2).w(1).h(16).bg(th.border).flex_none()))
+      .child(div().pl(showDivider ? 0 : 8).flex_none().child(icon(open ? "chevron-down" : "chevron-right", 12)))
+      .child(div().text_size(11).font_weight(600).child(GROUP_LABELS[group]))
+      .when(!open, (el) => el.child(div().pr(4).text_size(11).text_color(th.dim).child(String(count))));
   }
 
   render(cx) {
@@ -119,12 +123,15 @@ export class Tabs {
     shared("herdr-devdesk.locale"); shared("herdr-devdesk.editors"); shared("herdr-devdesk.dirty");
     const tabs = here().space?.tabs ?? [];
     const allPanes = panes();
-    const items = tabStripItems(tabs, allPanes);
-    // Scroll by visual child index, including group labels. A running shell
-    // can move to AI without changing which tab is active.
-    const active = items.findIndex(({ tab }) => tab?.active), activeId = items[active]?.tab.id;
-    if (activeId !== this.activeId || active !== this.activeIndex) {
-      this.activeId = activeId;
+    const all = tabStripItems(tabs, allPanes);
+    // A newly active tab opens its own group; a label click opens another one.
+    const activeItem = all.find(({ tab }) => tab?.active);
+    if (activeItem?.tab.id !== this.activeId) { this.activeId = activeItem?.tab.id; this.open = null; }
+    const open = this.open ?? activeItem?.group ?? all[0]?.group;
+    const items = all.filter(({ tab, group }) => !tab || group === open);
+    // Scroll by visual child index, including group labels.
+    const active = items.findIndex(({ tab }) => tab?.active);
+    if (active !== this.activeIndex) {
       this.activeIndex = active;
       if (active >= 0) this.scroll.scroll_to_item(active);
     }
@@ -132,8 +139,8 @@ export class Tabs {
       // overflow_x_scrollbar() wraps the strip, so it takes the free width (flex_1) to scroll in.
       .child(h_flex().id("tab-strip").flex_1().h_full().min_w(0).gap(2).items_end().overflow_x_scrollbar().track_scroll(this.scroll)
         .on_size_change((_size, cx) => { if (active >= 0) { this.scroll.scroll_to_item(active); cx.notify(); } })
-        .children(items.map(({ tab, group, service }, index) =>
-          tab ? this.tab(tab, th, allPanes, service) : this.groupLabel(group, index > 0, th))))
+        .children(items.map(({ tab, group, count, service }, index) =>
+          tab ? this.tab(tab, th, allPanes, service, group === "ai") : this.groupLabel(group, count, group === open, index > 0, th))))
       .child(h_flex().h_full().flex_none().items_center()
         .child(h_flex().id("tab-new").h_full().pl(10).pr(4).gap(6).items_center().cursor_pointer().text_color(th.dim)
           .hover((s) => s.text_color(th.foreground))

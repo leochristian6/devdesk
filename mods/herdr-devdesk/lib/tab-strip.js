@@ -19,8 +19,8 @@ export function tabStripItems(tabs, panes) {
   const items = [];
   for (const group of ["terminal", "ai", "other"]) {
     if (!groups[group].length) continue;
-    if (group !== "other" || items.length) items.push({ group });
-    items.push(...groups[group]);
+    items.push({ group, count: groups[group].length });
+    items.push(...groups[group].map((item) => ({ ...item, group })));
   }
   return items;
 }
