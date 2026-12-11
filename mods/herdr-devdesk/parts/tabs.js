@@ -106,11 +106,11 @@ export class Tabs {
       .when(!compact, (el) => el.child(div().min_w(0).truncate().child(name)))
       .when(Boolean(dot(c.status, th)), (el) => el.child(dot(c.status, th)))
       .when(unsaved, (el) => el.child(div().size(7).rounded(4).bg(th.foreground).flex_none()))
-      .when(!compact, (el) => el.child(div().id(`tab-close-${c.id}`).size(16).flex().items_center().justify_center().rounded(4).text_color(th.dim)
+      .child(div().id(`tab-close-${c.id}`).size(16).flex().items_center().justify_center().rounded(4).text_color(th.dim)
         .hover((s) => s.bg(th.hover).text_color(th.foreground))
         .when(service && !file, (el) => el.tooltip("Hide tab · service keeps running"))
         .on_click((_e, cx) => { cx.stop_propagation(); this.close(c, service); })
-        .child(icon("x", 11))));
+        .child(icon("x", 11)));
   }
 
   // One group open at a time; a collapsed group shows only its label and count.
